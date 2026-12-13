@@ -231,6 +231,47 @@ xcodebuild \
 APP="$BUILD/derived/Build/Products/Release-iphoneos/Sonic2Absolute.app"
 require_dir "$APP"
 
+# Optional private game payload. Keep these user-owned assets out of public source control.
+# Expected input:
+#   user-assets/Data.rsdk
+#   user-assets/mods/modconfig.ini
+#   user-assets/mods/Sonic 2 Absolute/mod.ini
+# Alternatively, place the original ModOnly ZIP in user-assets/.
+USER_ASSETS="$ROOT/user-assets"
+GAME_DATA="$BUILD/GameData"
+rm -rf "$GAME_DATA" "$APP/GameData"
+mkdir -p "$GAME_DATA"
+
+if [[ -d "$USER_ASSETS" ]]; then
+    require_file "$USER_ASSETS/Data.rsdk"
+    RSDK_MAGIC="$(dd if="$USER_ASSETS/Data.rsdk" bs=1 count=6 2>/dev/null || true)"
+    [[ "$RSDK_MAGIC" == "RSDKvB" ]] || fail "user-assets/Data.rsdk does not have the expected RSDKvB signature."
+
+    ditto "$USER_ASSETS/Data.rsdk" "$GAME_DATA/Data.rsdk"
+
+    if [[ -d "$USER_ASSETS/mods" ]]; then
+        ditto "$USER_ASSETS/mods" "$GAME_DATA/mods"
+    else
+        MOD_ZIP="$(find "$USER_ASSETS" -maxdepth 1 -type f -iname '*modonly*.zip' -print -quit)"
+        [[ -n "$MOD_ZIP" ]] || fail "Provide user-assets/mods/ or a ModOnly ZIP in user-assets/."
+        mkdir -p "$BUILD/modonly-extract"
+        ditto "$MOD_ZIP" "$BUILD/ModOnly.zip"
+        /usr/bin/ditto -x -k "$BUILD/ModOnly.zip" "$BUILD/modonly-extract"
+        if [[ -d "$BUILD/modonly-extract/Mods" ]]; then
+            ditto "$BUILD/modonly-extract/Mods" "$GAME_DATA/mods"
+        else
+            fail "The ModOnly ZIP does not contain the expected Mods/ directory."
+        fi
+    fi
+
+    require_file "$GAME_DATA/mods/modconfig.ini"
+    require_file "$GAME_DATA/mods/Sonic 2 Absolute/mod.ini"
+    ditto "$GAME_DATA" "$APP/GameData"
+    echo "Bundled Data.rsdk and Sonic 2 Absolute mod assets into the app."
+else
+    echo "::warning::No user-assets directory found. This build contains the RSDK engine only and will not be playable until game files are imported into Documents."
+fi
+
 rm -rf "$BUILD/Payload"
 mkdir -p "$BUILD/Payload" "$OUTPUT"
 ditto "$APP" "$BUILD/Payload/Sonic2Absolute.app"
@@ -241,4 +282,3 @@ ditto "$APP" "$BUILD/Payload/Sonic2Absolute.app"
 require_file "$OUTPUT/Sonic2Absolute-unsigned.ipa"
 
 echo "Unsigned IPA created: $OUTPUT/Sonic2Absolute-unsigned.ipa"
-echo "Game data is intentionally not bundled. Copy your own Data.rsdk and the Mods folder into the app's Documents folder through Files."
