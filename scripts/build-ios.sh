@@ -103,7 +103,7 @@ touch_marker = "#define RETRO_USING_TOUCH"
 if documents_decl not in text:
     if touch_marker not in text:
         raise SystemExit("Could not find RETRO_USING_TOUCH insertion point.")
-    text = text.replace(touch_marker, touch_marker + "\\n" + documents_decl, 1)
+    text = text.replace(touch_marker, touch_marker + chr(10) + documents_decl, 1)
     print("Added iOS Documents path declaration.")
 else:
     print("iOS Documents path declaration is already present.")
