@@ -10,13 +10,13 @@ Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone
 - O IPA não inclui o arquivo `Data.rsdk` nem os assets do jogo.
 - O app ainda não foi instalado nem testado em um iPhone físico. Portanto, inicialização do jogo, controles, áudio, saves e mods ainda não estão validados no aparelho.
 
-## Baixar o primeiro IPA
+## Baixar o IPA mais recente
 
 Abra a execução concluída do GitHub Actions e baixe o artefato **Sonic2Absolute-iOS-unsigned**:
 
-[Baixar artefato IPA no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49147724580/artifacts/16689984129)
+[Baixar artefato IPA no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179315382/artifacts/16703995479)
 
-O download do Actions é um ZIP que contém `Sonic2Absolute-unsigned.ipa`. O IPA é sem assinatura e precisa ser assinado pelo SideStore antes da instalação. O artefato expira em 27 de dezembro de 2026.
+O download do Actions é um ZIP que contém `Sonic2Absolute-unsigned.ipa`. O IPA é sem assinatura e precisa ser assinado pelo SideStore antes da instalação. O build mais recente não contém os arquivos originais do jogo e não é jogável. O artefato mais recente foi compilado em 13 de dezembro de 2026 e expira em 27 de dezembro de 2026.
 
 ## Dados e mods
 
