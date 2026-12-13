@@ -8,6 +8,7 @@ on:
       - "ios/**"
       - "scripts/build-ios.sh"
       - "IOS_PORTING_STATUS.md"
+      - "user-assets/**"
 
 permissions:
   contents: read
