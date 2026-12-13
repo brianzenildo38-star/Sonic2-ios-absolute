@@ -140,7 +140,7 @@ rm -rf "$SDL_SOURCE" "$SDL_DERIVED" "$BUILD/SDL2.framework"
 git clone --depth 1 --branch release-2.30.11 https://github.com/libsdl-org/SDL.git "$SDL_SOURCE"
 xcodebuild \
     -project "$SDL_SOURCE/Xcode/SDL/SDL.xcodeproj" \
-    -target "Framework-iOS" \
+    -scheme "Framework-iOS" \
     -configuration Release \
     -sdk iphoneos \
     -derivedDataPath "$SDL_DERIVED" \
