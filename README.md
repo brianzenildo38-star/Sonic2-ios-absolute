@@ -4,7 +4,7 @@ Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone
 
 ## Estado atual
 
-- **Primeiro IPA sem assinatura compilado com sucesso** no GitHub Actions.
+- **IPA sem assinatura mais recente compilado com sucesso** no GitHub Actions.
 - O build inclui o motor RSDKv4, SDL2, Ogg, Theora, Vorbis e o carregador de mods do Team Forever.
 - A compilação foi feita para iPhone ARM64, com destino mínimo iOS 13.
 - O IPA não inclui o arquivo `Data.rsdk` nem os assets do jogo.
@@ -14,7 +14,7 @@ Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone
 
 Abra a execução concluída do GitHub Actions e baixe o artefato **Sonic2Absolute-iOS-unsigned**:
 
-[Baixar artefato IPA no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179315382/artifacts/16703995479)
+[Baixar artefato IPA no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179861758/artifacts/16702899016)
 
 O download do Actions é um ZIP que contém `Sonic2Absolute-unsigned.ipa`. O IPA é sem assinatura e precisa ser assinado pelo SideStore antes da instalação. O build mais recente não contém os arquivos originais do jogo e não é jogável. O artefato mais recente foi compilado em 13 de dezembro de 2026 e expira em 27 de dezembro de 2026.
 

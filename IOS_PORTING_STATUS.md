@@ -6,13 +6,14 @@ Atualizado em 2026-12-13. Este documento separa o que foi compilado do que ainda
 
 <badge>Build concluído</badge>
 
-- GitHub Actions: execução [49179315382](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179315382).
+- GitHub Actions: execução [49179861758](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179861758).
 - Resultado: `success`.
-- Artefato: `Sonic2Absolute-iOS-unsigned`, ID `16703995479`.
+- Commit de código: `99c81b41e6958138b30560c7ba6186b90b462dd8`.
+- Artefato: `Sonic2Absolute-iOS-unsigned`, ID `16702899016`.
 - O ZIP do artefato contém `Sonic2Absolute-unsigned.ipa`.
-- Tamanho do ZIP do artefato: 924.317 bytes.
-- SHA-256 do ZIP do artefato: `475d89e1584887098fef6f9ee096c82fcc72e92cbf7d27c6d101c756e044d660`.
-- Expiração do artefato: 27 de dezembro de 2026 às 23:33 UTC.
+- Tamanho do ZIP do artefato: 924.759 bytes.
+- SHA-256 do ZIP do artefato: `935a05ae12d9fd71bf6b663be90e0957536720656e3e43c1da784fd70d03f70b`.
+- Expiração do artefato: 27 de dezembro de 2026 às 23:39 UTC.
 - Plataforma de compilação: iOS ARM64, destino mínimo iOS 13.
 
 **O IPA foi compilado e empacotado; ele ainda não foi instalado nem testado em um iPhone físico.** O build bem-sucedido comprova a compilação e o empacotamento, não a execução completa do jogo.
@@ -29,22 +30,26 @@ Atualizado em 2026-12-13. Este documento separa o que foi compilado do que ainda
 
 ## Baixar o artefato
 
-[Baixar o artefato Sonic2Absolute-iOS-unsigned no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179315382/artifacts/16703995479)
+[Baixar o artefato Sonic2Absolute-iOS-unsigned no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49179861758/artifacts/16702899016)
 
 O artefato está dentro de um ZIP. Extraia o arquivo `Sonic2Absolute-unsigned.ipa` e assine-o com o SideStore antes de instalar.
 
 ## Correções aplicadas e compiladas em 13/12/2026
 
-O build `49179315382` inclui estas correções aplicadas ao código do engine durante o workflow:
+O build `49179861758` inclui estas correções aplicadas ao código do engine durante o workflow:
 
 1. `ModAPI.cpp / resolvePath()`: caminhos relativos como `mods` agora são resolvidos a partir do diretório atual do app. A função não tenta mais criar um `directory_iterator` com caminho pai vazio e usa `std::error_code` para lidar com diretórios indisponíveis.
 2. `RetroEngine.cpp`: a leitura de toques é limitada aos oito espaços existentes nos arrays de entrada, evitando escrita fora dos limites se o SDL reportar mais pontos de toque.
 3. `Drawing.cpp`: no iOS, se o renderer acelerado do SDL não puder ser criado, o engine tenta o renderer por software antes de abortar a inicialização.
-4. `ios/ios_main.mm`: a importação de `GameData` agora mescla diretórios existentes e copia somente arquivos ausentes. Isso permite completar uma pasta `mods` preexistente sem sobrescrever saves, configurações ou arquivos personalizados.
+4. `Userdata.cpp / InitUserdata()`: `gamePath` e `modsPath` passam a apontar explicitamente para o diretório Documents do app. Isso mantém os saves redirecionados por mods dentro do sandbox iOS.
+5. `Drawing.cpp`: a leitura do modo de exibição verifica o retorno de `SDL_GetDesktopDisplayMode()`, tenta `SDL_GetDisplayBounds()` como alternativa e usa uma largura padrão segura se ambas falharem.
+6. `Drawing.cpp`: iOS passa a usar `SetScreenDimensions(SCREEN_XSIZE, SCREEN_YSIZE)`, como Android, em vez de substituir a largura móvel calculada pela configuração fixa de desktop. Isso mantém a área renderizada e as coordenadas de toque alinhadas.
+7. `ios/ios_main.mm`: a importação de `GameData` mescla diretórios existentes e copia somente arquivos ausentes. Isso permite completar uma pasta `mods` preexistente sem sobrescrever saves, configurações ou arquivos personalizados.
+8. `.gitignore`: os diretórios locais de build e `user-assets/` ficam fora do controle de versão para evitar adicionar dados protegidos do jogo por acidente.
 
 ## Inspeção do artefato mais recente
 
-- O IPA interno tem 931.635 bytes e contém o executável `Sonic2Absolute` e o `SDL2.framework`.
+- O IPA interno tem 932.021 bytes e contém o executável `Sonic2Absolute` e o `SDL2.framework`.
 - O ZIP/IPA foi inspecionado e não contém `GameData`, `Data.rsdk` ou a pasta `mods`, porque `user-assets/` não estava disponível durante esse build.
 - O workflow concluiu com sucesso, mas isso confirma apenas compilação e empacotamento. O app ainda não foi instalado nem testado em um iPhone físico e não é uma versão jogável.
 
@@ -65,7 +70,7 @@ user-assets/
       Scripts/
 ```
 
-Também é aceito o ZIP ModOnly dentro de `user-assets/` em vez da pasta `mods`. O build atualmente disponível foi feito sem esses arquivos e, portanto, continua sendo somente o motor compilado.
+Também é aceito o ZIP ModOnly dentro de `user-assets/` em vez da pasta `mods`. O build mais recente foi feito sem esses arquivos e, portanto, continua sendo somente o motor compilado.
 
 ## Dados e mods
 
