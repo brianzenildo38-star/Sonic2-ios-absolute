@@ -61,10 +61,21 @@ if new in text:
     print("iOS SDL2 platform flag is already present.")
 elif old in text:
     text = text.replace(old, new, 1)
-    path.write_text(text)
     print("Added RETRO_iOS to the SDL2 platform list.")
 else:
     raise SystemExit("Could not locate the expected SDL2 platform condition in RetroEngine.hpp.")
+
+old_apple = "#elif defined __APPLE__\\n#if __IPHONEOS__"
+new_apple = "#elif defined __APPLE__\\n#include <TargetConditionals.h>\\n#if TARGET_OS_IPHONE"
+if new_apple in text:
+    print("iOS Apple platform detection is already present.")
+elif old_apple in text:
+    text = text.replace(old_apple, new_apple, 1)
+    print("Changed Apple platform detection to TargetConditionals.h.")
+else:
+    raise SystemExit("Could not locate the legacy __IPHONEOS__ platform test in RetroEngine.hpp.")
+
+path.write_text(text)
 PY
 
 echo "Building libogg for arm64 iOS."
