@@ -1,0 +1,15 @@
+# Local macOS/Xcode build products
+.DS_Store
+DerivedData/
+build/
+engine/
+
+# Copyrighted game data stays outside source control
+/user-assets/
+*.ipa
+
+# Xcode user state
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
