@@ -1,0 +1,47 @@
+name: Extrair arquivos do instalador
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar instalador da release V0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p in out
+          gh release download V0 --repo "$GITHUB_REPOSITORY" --pattern '*.exe' --dir in
+          shopt -s nullglob
+          installers=(in/*.exe)
+          if (( ${#installers[@]} == 0 )); then
+            echo "::error::Nenhum instalador EXE foi encontrado na release V0."
+            exit 1
+          fi
+          echo "Instalador encontrado: ${installers[0]}"
+      - name: Instalar 7-Zip
+        run: sudo apt-get update && sudo apt-get install -y p7zip-full
+      - name: Extrair arquivos e subpacotes
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          installers=(in/*.exe)
+          7z x -y "-oout" "${installers[0]}"
+          while IFS= read -r -d '' archive; do
+            destination="$(dirname "$archive")/$(basename "$archive" .zip)-extracted"
+            mkdir -p "$destination"
+            7z x -y "-o$destination" "$archive"
+          done < <(find out -type f -iname '*.zip' -print0)
+          find out -maxdepth 4 -type f | head -150
+          du -sh out
+      - name: Enviar arquivos extraídos
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic2absolute-mod-assets
+          path: out
+          if-no-files-found: error
+          retention-days: 7
