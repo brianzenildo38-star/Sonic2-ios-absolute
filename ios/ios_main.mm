@@ -1,10 +1,7 @@
 #import <Foundation/Foundation.h>
+#define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <unistd.h>
-
-#ifdef main
-#undef main
-#endif
 
 extern int SDL_main(int argc, char *argv[]);
 
