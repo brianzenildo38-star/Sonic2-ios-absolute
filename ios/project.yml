@@ -11,9 +11,30 @@ targets:
     platform: iOS
     deploymentTarget: "13.0"
     sources:
-      - path: ../engine/RSDKv4
-        includes:
-          - "*.cpp"
+      - path: ../engine/RSDKv4/Animation.cpp
+      - path: ../engine/RSDKv4/Audio.cpp
+      - path: ../engine/RSDKv4/Collision.cpp
+      - path: ../engine/RSDKv4/Debug.cpp
+      - path: ../engine/RSDKv4/Drawing.cpp
+      - path: ../engine/RSDKv4/Ini.cpp
+      - path: ../engine/RSDKv4/Input.cpp
+      - path: ../engine/RSDKv4/Math.cpp
+      - path: ../engine/RSDKv4/ModAPI.cpp
+      - path: ../engine/RSDKv4/Networking.cpp
+      - path: ../engine/RSDKv4/Object.cpp
+      - path: ../engine/RSDKv4/Palette.cpp
+      - path: ../engine/RSDKv4/Reader.cpp
+      - path: ../engine/RSDKv4/Renderer.cpp
+      - path: ../engine/RSDKv4/RetroEngine.cpp
+      - path: ../engine/RSDKv4/Scene.cpp
+      - path: ../engine/RSDKv4/Scene3D.cpp
+      - path: ../engine/RSDKv4/Script.cpp
+      - path: ../engine/RSDKv4/Sprite.cpp
+      - path: ../engine/RSDKv4/String.cpp
+      - path: ../engine/RSDKv4/Text.cpp
+      - path: ../engine/RSDKv4/Userdata.cpp
+      - path: ../engine/RSDKv4/Video.cpp
+      - path: ../engine/RSDKv4/main.cpp
       - path: ../engine/RSDKv4/NativeObjects/All.cpp
       - path: ../engine/dependencies/all/tinyxml2/tinyxml2.cpp
       - path: ../engine/dependencies/all/theoraplay/theoraplay.c
@@ -31,6 +52,11 @@ targets:
       - sdk: GameController.framework
       - sdk: AVFoundation.framework
       - sdk: AudioToolbox.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreMotion.framework
+      - sdk: CoreVideo.framework
+      - sdk: Metal.framework
+      - sdk: QuartzCore.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianzenildo.sonic2absolute
@@ -43,12 +69,14 @@ targets:
         SUPPORTED_PLATFORMS: iphoneos
         CLANG_CXX_LANGUAGE_STANDARD: gnu++17
         CLANG_CXX_LIBRARY: libc++
+        CLANG_C_LANGUAGE_STANDARD: gnu11
         CLANG_ENABLE_MODULES: YES
         ENABLE_BITCODE: NO
         CODE_SIGNING_ALLOWED: NO
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../engine/RSDKv4"
+          - "$(SRCROOT)/../engine/RSDKv4/NativeObjects"
           - "$(SRCROOT)/../engine/dependencies/all/asio/asio/include"
           - "$(SRCROOT)/../engine/dependencies/all/tinyxml2"
           - "$(SRCROOT)/../engine/dependencies/all/theoraplay"
@@ -62,6 +90,7 @@ targets:
           - "$(SRCROOT)/../build/ios"
         OTHER_LDFLAGS:
           - "$(inherited)"
+          - "$(SRCROOT)/../build/ios/deps/install/lib/libtheoradec.a"
           - "$(SRCROOT)/../build/ios/deps/install/lib/libvorbisfile.a"
           - "$(SRCROOT)/../build/ios/deps/install/lib/libvorbis.a"
           - "$(SRCROOT)/../build/ios/deps/install/lib/libogg.a"
