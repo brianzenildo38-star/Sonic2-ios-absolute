@@ -107,7 +107,6 @@ THEORA_SOURCE="$DEPS/libtheora-1.1.1"
         --enable-static \
         --disable-encode \
         --disable-examples \
-        --disable-doc \
         --disable-spec \
         --disable-asm
     make -j"$(sysctl -n hw.ncpu)"
