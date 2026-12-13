@@ -71,6 +71,7 @@ echo "Building libogg for arm64 iOS."
 rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
 cmake -S "$DEPS/ogg" -B "$BUILD/ogg-build" -G Xcode \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_SYSTEM_NAME=iOS \
     -DCMAKE_OSX_SYSROOT=iphoneos \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -119,6 +120,7 @@ echo "Building libvorbis for arm64 iOS."
 rm -rf "$DEPS/vorbis" "$BUILD/vorbis-build"
 git clone --depth 1 --branch v1.3.7 https://github.com/xiph/vorbis.git "$DEPS/vorbis"
 cmake -S "$DEPS/vorbis" -B "$BUILD/vorbis-build" -G Xcode \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_SYSTEM_NAME=iOS \
     -DCMAKE_OSX_SYSROOT=iphoneos \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
