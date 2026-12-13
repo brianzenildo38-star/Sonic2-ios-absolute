@@ -22,6 +22,50 @@ const char *getDocumentsPath(void)
     return documentsPath.c_str();
 }
 
+static void copyBundledGameDataIfNeeded(NSURL *documentsURL)
+{
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSURL *bundleGameDataURL = [[[NSBundle mainBundle] resourceURL]
+        URLByAppendingPathComponent:@"GameData" isDirectory:YES];
+
+    BOOL isDirectory = NO;
+    if (![fileManager fileExistsAtPath:bundleGameDataURL.path isDirectory:&isDirectory] ||
+        !isDirectory) {
+        NSLog(@"No bundled GameData folder; expecting game files in Documents.");
+        return;
+    }
+
+    NSError *listError = nil;
+    NSArray<NSURL *> *items = [fileManager
+        contentsOfDirectoryAtURL:bundleGameDataURL
+        includingPropertiesForKeys:nil
+        options:0
+        error:&listError];
+
+    if (items == nil) {
+        NSLog(@"Could not list bundled GameData: %@", listError);
+        return;
+    }
+
+    for (NSURL *sourceURL in items) {
+        NSURL *destinationURL = [documentsURL
+            URLByAppendingPathComponent:sourceURL.lastPathComponent
+            isDirectory:sourceURL.hasDirectoryPath];
+
+        // Never overwrite saves, settings, or files the user has already imported.
+        if ([fileManager fileExistsAtPath:destinationURL.path])
+            continue;
+
+        NSError *copyError = nil;
+        if (![fileManager copyItemAtURL:sourceURL toURL:destinationURL error:&copyError]) {
+            NSLog(@"Could not import %@ into Documents: %@",
+                  sourceURL.lastPathComponent, copyError);
+        } else {
+            NSLog(@"Imported bundled game content: %@", sourceURL.lastPathComponent);
+        }
+    }
+}
+
 int main(int argc, char *argv[])
 {
     @autoreleasepool {
@@ -38,6 +82,8 @@ int main(int argc, char *argv[])
             NSLog(@"Could not prepare Documents directory: %@", error);
             return 1;
         }
+
+        copyBundledGameDataIfNeeded(documentsURL);
 
         if (chdir(documentsURL.fileSystemRepresentation) != 0) {
             NSLog(@"Could not switch to the app Documents directory.");
