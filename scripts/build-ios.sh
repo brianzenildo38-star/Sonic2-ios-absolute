@@ -109,6 +109,22 @@ else:
     print("iOS Documents path declaration is already present.")
 
 path.write_text(text)
+
+# Userdata.cpp owns the save-file calls and needs the iOS bridge declaration
+# in its own translation unit. Keep it unconditional: non-iOS builds do not
+# call the function, while iOS resolves it from ios_main.mm.
+userdata = path.parent / "Userdata.cpp"
+userdata_text = userdata.read_text()
+userdata_include = '#include "RetroEngine.hpp"'
+userdata_decl = 'extern const char *getDocumentsPath(void);'
+if userdata_decl not in userdata_text:
+    if userdata_include not in userdata_text:
+        raise SystemExit("Could not find the RetroEngine.hpp include in Userdata.cpp.")
+    userdata_text = userdata_text.replace(userdata_include, userdata_include + chr(10) + userdata_decl, 1)
+    userdata.write_text(userdata_text)
+    print("Added the Documents path bridge declaration directly to Userdata.cpp.")
+else:
+    print("Userdata.cpp already declares the Documents path bridge.")
 PY
 
 echo "Building libogg for arm64 iOS."
