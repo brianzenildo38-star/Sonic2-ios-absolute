@@ -28,7 +28,7 @@ O fork comunitário `MDashK/TeamForever-v4-1.3-vita` contém o código RSDKv4 co
 
 O mesmo repositório contém um projeto Xcode iOS legado, mas ele não está pronto para compilar a versão atual:
 
-- O projeto Xcode referencia `RetroGameLoop.cpp` e `PauseMenu.cpp`, que não existem na árvore atual do código.
+- O projeto Xcode legado referencia `RetroGameLoop.cpp` e `PauseMenu.cpp` em RSDKv4/, mas os arquivos atuais ficam em RSDKv4/NativeObjects/. RSDKv4/NativeObjects/All.cpp já os inclui; o problema é o caminho incorreto no projeto antigo, não a ausência dos arquivos.
 - O projeto referencia `dependencies/ios/Info.plist`, mas esse arquivo não está presente na pasta iOS do fork.
 - A pasta iOS do fork contém recursos de interface, mas não contém `SDL2.framework`, `Ogg.framework`, `Vorbis.framework`, `libSDLMain.a` nem `Data.rsdk`.
 - A lista de fontes do projeto Xcode não inclui o `ModAPI.cpp` atual. Portanto, mesmo que as bibliotecas fossem adicionadas, esse projeto antigo não entregaria o carregador de mods atual.
@@ -56,3 +56,25 @@ O README do port comunitário Vita documenta como referência um arquivo Android
 ## Estado
 
 O repositório contém documentação e uma pasta reservada a dependências. Ainda não contém um aplicativo iOS compilado. A próxima entrega técnica é o projeto Xcode atualizado e a primeira compilação reproduzível; depois disso vêm testes e ajustes de compatibilidade.
+
+## Implementação iOS adicionada em 2026-12-13
+
+- ios/Info.plist: configura o aplicativo, orientação horizontal e compartilhamento dos documentos com o app Arquivos.
+- ios/ios_main.mm: prepara a pasta Documents do sandbox e inicia SDL através de UIKit.
+- ios/project.yml: define o alvo iOS no XcodeGen e lista explicitamente as fontes do motor, incluindo ModAPI.cpp e NativeObjects/All.cpp.
+- scripts/build-ios.sh: prepara SDL2, Ogg, Theora e Vorbis para ARM64 iOS, gera o projeto Xcode e tenta criar um IPA sem assinatura.
+- .github/workflows/ios-build.yml: executa a tentativa de compilação em runner macOS hospedado pelo GitHub.
+- .github/workflows/extract-assets.yml: substitui o workflow antigo que estava na raiz do repositório e usava a tag incorreta v0; a release do repositório tem a tag V0.
+
+## Correções técnicas encontradas durante a revisão
+
+- A seleção de plataforma do motor não habilitava SDL2 para RETRO_iOS. O script de build agora altera essa condição na cópia de trabalho antes de compilar.
+- O código de vídeo usa TheoraPlay e inclui theora/theoradec.h. O workflow inicial não preparava a dependência libtheora; o script agora compila e vincula o decodificador Theora para iOS.
+- O projeto Xcode legado contém referências a bibliotecas iOS que não estão presentes no repositório. A nova configuração gera as dependências em vez de esperar que esses frameworks prontos existam.
+- A lista de fontes agora é explícita para evitar compilar os arquivos individuais dentro de NativeObjects além de All.cpp, o que poderia duplicar definições.
+
+## Estado da validação
+
+O primeiro job de Actions foi cancelado antes de iniciar qualquer etapa, sem logs de compilador. O workflow usava macos-14; essa imagem foi retirada pelo GitHub em 2 de novembro de 2026. O arquivo foi atualizado para macos-15, que consta entre os runners hospedados disponíveis. O próximo run é necessário para descobrir erros reais de configuração ou compilação.
+
+**Não há ainda confirmação de que o projeto compila, não existe IPA validado e o funcionamento precisa ser testado em um iPhone.** O IPA planejado será unsigned e não incluirá Data.rsdk nem assets do jogo.
