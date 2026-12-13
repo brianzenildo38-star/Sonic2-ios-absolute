@@ -1,0 +1,68 @@
+name: Sonic2Absolute
+options:
+  bundleIdPrefix: com.brianzenildo
+  deploymentTarget:
+    iOS: "13.0"
+  createIntermediateGroups: true
+
+targets:
+  Sonic2Absolute:
+    type: application
+    platform: iOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: ../engine/RSDKv4
+        includes:
+          - "*.cpp"
+      - path: ../engine/RSDKv4/NativeObjects/All.cpp
+      - path: ../engine/dependencies/all/tinyxml2/tinyxml2.cpp
+      - path: ../engine/dependencies/all/theoraplay/theoraplay.c
+      - path: ../build/ios/SDL2-src/src/main/uikit/SDL_uikit_main.c
+      - path: ios_main.mm
+      - path: ../engine/dependencies/ios/Assets.xcassets
+        buildPhase: resources
+      - path: ../engine/dependencies/ios/Base.lproj/LaunchScreen.storyboard
+        buildPhase: resources
+    dependencies:
+      - framework: ../build/ios/SDL2.framework
+        embed: true
+      - sdk: UIKit.framework
+      - sdk: Foundation.framework
+      - sdk: GameController.framework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brianzenildo.sonic2absolute
+        PRODUCT_NAME: Sonic2Absolute
+        INFOPLIST_FILE: "$(SRCROOT)/Info.plist"
+        GENERATE_INFOPLIST_FILE: NO
+        IPHONEOS_DEPLOYMENT_TARGET: "13.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ARCHS: arm64
+        SUPPORTED_PLATFORMS: iphoneos
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++17
+        CLANG_CXX_LIBRARY: libc++
+        CLANG_ENABLE_MODULES: YES
+        ENABLE_BITCODE: NO
+        CODE_SIGNING_ALLOWED: NO
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../engine/RSDKv4"
+          - "$(SRCROOT)/../engine/dependencies/all/asio/asio/include"
+          - "$(SRCROOT)/../engine/dependencies/all/tinyxml2"
+          - "$(SRCROOT)/../engine/dependencies/all/theoraplay"
+          - "$(SRCROOT)/../engine/dependencies/all/stb-image"
+          - "$(SRCROOT)/../build/ios/deps/install/include"
+          - "$(SRCROOT)/../build/ios/SDL2.framework/Headers"
+          - "$(SRCROOT)/../build/ios/SDL2-src/include"
+          - "$(SRCROOT)/../build/ios/SDL2-src/src"
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../build/ios"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../build/ios/deps/install/lib/libvorbisfile.a"
+          - "$(SRCROOT)/../build/ios/deps/install/lib/libvorbis.a"
+          - "$(SRCROOT)/../build/ios/deps/install/lib/libogg.a"
+          - "-lm"
