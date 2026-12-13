@@ -436,6 +436,11 @@ SDL_FRAMEWORK="$(find "$SDL_DERIVED/Build/Products" -type d -name SDL2.framework
 ditto "$SDL_FRAMEWORK" "$BUILD/SDL2.framework"
 require_file "$SDL_SOURCE/src/main/uikit/SDL_uikit_main.c"
 
+echo "Adding the opening attribution screen."
+LAUNCH_STORYBOARD="$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
+require_file "$LAUNCH_STORYBOARD"
+python3 "$ROOT/scripts/add-ios-launch-credits.py" "$LAUNCH_STORYBOARD"
+
 echo "Generating the iOS Xcode project."
 command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen is not installed."
 xcodegen generate --spec "$ROOT/ios/project.yml" --project "$ROOT/ios"
