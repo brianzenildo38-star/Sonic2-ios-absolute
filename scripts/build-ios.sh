@@ -65,8 +65,11 @@ elif old in text:
 else:
     raise SystemExit("Could not locate the expected SDL2 platform condition in RetroEngine.hpp.")
 
-old_apple = "#elif defined __APPLE__\\n#if __IPHONEOS__"
-new_apple = "#elif defined __APPLE__\\n#include <TargetConditionals.h>\\n#if TARGET_OS_IPHONE"
+old_apple = """#elif defined __APPLE__
+#if __IPHONEOS__"""
+new_apple = """#elif defined __APPLE__
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE"""
 if new_apple in text:
     print("iOS Apple platform detection is already present.")
 elif old_apple in text:
