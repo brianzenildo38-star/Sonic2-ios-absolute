@@ -72,8 +72,8 @@ targets:
         CLANG_ENABLE_MODULES: YES
         ENABLE_BITCODE: NO
         CODE_SIGNING_ALLOWED: NO
-        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fpermissive -fsigned-char"
-        OTHER_CFLAGS: "$(inherited) -fsigned-char"
+        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fpermissive -fsigned-char -fno-strict-aliasing -Wno-write-strings -Wno-narrowing"
+        OTHER_CFLAGS: "$(inherited) -fsigned-char -fno-strict-aliasing"
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../engine/RSDKv4"
