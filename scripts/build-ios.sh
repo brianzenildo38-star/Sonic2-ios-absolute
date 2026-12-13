@@ -78,6 +78,23 @@ elif old_apple in text:
 else:
     raise SystemExit("Could not locate the legacy __IPHONEOS__ platform test in RetroEngine.hpp.")
 
+old_sdl = """#elif RETRO_USING_SDL2
+#include <SDL2/SDL.h>
+#include <vorbis/vorbisfile.h>"""
+new_sdl = """#elif RETRO_PLATFORM == RETRO_iOS
+#include <SDL.h>
+#include <vorbis/vorbisfile.h>
+#elif RETRO_USING_SDL2
+#include <SDL2/SDL.h>
+#include <vorbis/vorbisfile.h>"""
+if new_sdl in text:
+    print("iOS SDL header branch is already present.")
+elif old_sdl in text:
+    text = text.replace(old_sdl, new_sdl, 1)
+    print("Added the flat SDL framework header for iOS.")
+else:
+    raise SystemExit("Could not locate the generic SDL2 header branch in RetroEngine.hpp.")
+
 path.write_text(text)
 PY
 
