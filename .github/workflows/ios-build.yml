@@ -51,7 +51,7 @@ jobs:
           test -f "$DEPS/theoraplay/theoraplay.h"
 
       - name: Install build tools
-        run: brew install cmake xcodegen
+        run: brew install cmake xcodegen pkgconf
 
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
