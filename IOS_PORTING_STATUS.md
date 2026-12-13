@@ -33,11 +33,28 @@ Atualizado em 2026-12-13. Este documento separa o que foi compilado do que ainda
 
 O artefato está dentro de um ZIP. Extraia o arquivo `Sonic2Absolute-unsigned.ipa` e assine-o com o SideStore antes de instalar.
 
+## Empacotamento automático de dados
+
+O script agora aceita um diretório privado `user-assets/` durante a compilação. Ele valida o cabeçalho RSDKvB, prepara a pasta `mods`, copia o conjunto para `Sonic2Absolute.app/GameData` e cria um bootstrap no iOS que importa os arquivos para Documents na primeira abertura, sem sobrescrever dados existentes.
+
+A pasta esperada durante o build é:
+
+```text
+user-assets/
+  Data.rsdk
+  mods/
+    modconfig.ini
+    Sonic 2 Absolute/
+      mod.ini
+      Data/
+      Scripts/
+```
+
+Também é aceito o ZIP ModOnly dentro de `user-assets/` em vez da pasta `mods`. O build atualmente disponível foi feito sem esses arquivos e, portanto, continua sendo somente o motor compilado.
+
 ## Dados e mods
 
-O IPA não inclui o `Data.rsdk`, APKs originais ou assets protegidos do jogo.
-
-Depois da instalação, a estrutura esperada dentro de Documents é:
+O IPA sem dados pode receber os arquivos manualmente. A estrutura esperada dentro de Documents é:
 
 ```text
 Documents/
