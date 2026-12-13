@@ -3,8 +3,6 @@
 #include <SDL.h>
 #include <unistd.h>
 
-extern int SDL_main(int argc, char *argv[]);
-
 int main(int argc, char *argv[])
 {
     @autoreleasepool {
