@@ -4,7 +4,6 @@
 #include <unistd.h>
 #include <string>
 
-// RSDKv4 stores user saves in the app's writable Documents directory.
 const char *getDocumentsPath(void)
 {
     static std::string documentsPath;
@@ -14,12 +13,86 @@ const char *getDocumentsPath(void)
                    inDomains:NSUserDomainMask] firstObject];
         if (documentsURL != nil) {
             const char *path = [documentsURL fileSystemRepresentation];
-            if (path != nullptr) {
+            if (path != nullptr)
                 documentsPath.assign(path);
-            }
         }
     }
     return documentsPath.c_str();
+}
+
+// Merge bundled payload into Documents without replacing saves, user settings,
+// custom mods, or any file the user has already imported. Existing directories
+// are traversed rather than skipped, so a partially populated "mods" folder is
+// repaired on the next launch.
+static void mergeBundledItem(NSURL *sourceURL, NSURL *destinationURL)
+{
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSNumber *isDirectoryValue = nil;
+    NSError *metadataError = nil;
+
+    if (![sourceURL getResourceValue:&isDirectoryValue
+                              forKey:NSURLIsDirectoryKey
+                               error:&metadataError]) {
+        NSLog(@"Could not inspect bundled item %@: %@", sourceURL.lastPathComponent, metadataError);
+        return;
+    }
+
+    BOOL sourceIsDirectory = isDirectoryValue.boolValue;
+    BOOL destinationIsDirectory = NO;
+    BOOL destinationExists = [fileManager fileExistsAtPath:destinationURL.path
+                                               isDirectory:&destinationIsDirectory];
+
+    if (sourceIsDirectory) {
+        if (destinationExists && !destinationIsDirectory) {
+            NSLog(@"Preserving existing file instead of replacing it with directory: %@",
+                  destinationURL.lastPathComponent);
+            return;
+        }
+
+        if (!destinationExists) {
+            NSError *createError = nil;
+            if (![fileManager createDirectoryAtURL:destinationURL
+                       withIntermediateDirectories:YES
+                                        attributes:nil
+                                             error:&createError]) {
+                NSLog(@"Could not create Documents folder %@: %@",
+                      destinationURL.lastPathComponent, createError);
+                return;
+            }
+        }
+
+        NSError *listError = nil;
+        NSArray<NSURL *> *children = [fileManager
+            contentsOfDirectoryAtURL:sourceURL
+            includingPropertiesForKeys:@[NSURLIsDirectoryKey]
+            options:0
+            error:&listError];
+        if (children == nil) {
+            NSLog(@"Could not list bundled folder %@: %@",
+                  sourceURL.lastPathComponent, listError);
+            return;
+        }
+
+        for (NSURL *childURL in children) {
+            NSURL *childDestinationURL = [destinationURL
+                URLByAppendingPathComponent:childURL.lastPathComponent
+                isDirectory:childURL.hasDirectoryPath];
+            mergeBundledItem(childURL, childDestinationURL);
+        }
+        return;
+    }
+
+    // Existing files are user-owned; never overwrite them.
+    if (destinationExists)
+        return;
+
+    NSError *copyError = nil;
+    if (![fileManager copyItemAtURL:sourceURL toURL:destinationURL error:&copyError]) {
+        NSLog(@"Could not import bundled file %@: %@",
+              sourceURL.lastPathComponent, copyError);
+    } else {
+        NSLog(@"Imported bundled game file: %@", sourceURL.lastPathComponent);
+    }
 }
 
 static void copyBundledGameDataIfNeeded(NSURL *documentsURL)
@@ -38,7 +111,7 @@ static void copyBundledGameDataIfNeeded(NSURL *documentsURL)
     NSError *listError = nil;
     NSArray<NSURL *> *items = [fileManager
         contentsOfDirectoryAtURL:bundleGameDataURL
-        includingPropertiesForKeys:nil
+        includingPropertiesForKeys:@[NSURLIsDirectoryKey]
         options:0
         error:&listError];
 
@@ -51,18 +124,7 @@ static void copyBundledGameDataIfNeeded(NSURL *documentsURL)
         NSURL *destinationURL = [documentsURL
             URLByAppendingPathComponent:sourceURL.lastPathComponent
             isDirectory:sourceURL.hasDirectoryPath];
-
-        // Never overwrite saves, settings, or files the user has already imported.
-        if ([fileManager fileExistsAtPath:destinationURL.path])
-            continue;
-
-        NSError *copyError = nil;
-        if (![fileManager copyItemAtURL:sourceURL toURL:destinationURL error:&copyError]) {
-            NSLog(@"Could not import %@ into Documents: %@",
-                  sourceURL.lastPathComponent, copyError);
-        } else {
-            NSLog(@"Imported bundled game content: %@", sourceURL.lastPathComponent);
-        }
+        mergeBundledItem(sourceURL, destinationURL);
     }
 }
 
@@ -83,6 +145,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
+        NSLog(@"Sonic 2 Absolute working directory: %@", documentsURL.path);
         copyBundledGameDataIfNeeded(documentsURL);
 
         if (chdir(documentsURL.fileSystemRepresentation) != 0) {

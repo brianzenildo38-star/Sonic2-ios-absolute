@@ -125,6 +125,122 @@ if userdata_decl not in userdata_text:
     print("Added the Documents path bridge declaration directly to Userdata.cpp.")
 else:
     print("Userdata.cpp already declares the Documents path bridge.")
+
+# RSDK's resolver must handle relative paths such as "mods" when the iOS
+# working directory is Documents. An empty parent path must mean current_path,
+# not an empty directory_iterator (which can throw and terminate startup).
+modapi = path.parent / "ModAPI.cpp"
+modapi_text = modapi.read_text()
+if "parentPath = fs::current_path(cwdError)" not in modapi_text:
+    start = modapi_text.find("fs::path resolvePath(fs::path given)\n{")
+    end = modapi_text.find("\nvoid InitMods()", start)
+    if start < 0 or end < 0:
+        raise SystemExit("Could not locate ModAPI.cpp resolvePath() for the iOS-safe path fix.")
+    replacement = r"""fs::path resolvePath(fs::path given)
+{
+    if (given.empty())
+        return given;
+
+#if RETRO_PLATFORM != RETRO_SWITCH && RETRO_PLATFORM != RETRO_VITA
+    if (given.is_relative()) {
+        std::error_code cwdError;
+        const fs::path cwd = fs::current_path(cwdError);
+        if (!cwdError)
+            given = cwd / given;
+    }
+#endif
+
+    fs::path parentPath = given.parent_path();
+    if (parentPath.empty()) {
+        std::error_code cwdError;
+        parentPath = fs::current_path(cwdError);
+        if (cwdError)
+            return given;
+    }
+
+    std::error_code iterError;
+    fs::directory_iterator it(parentPath, iterError);
+    const fs::directory_iterator end;
+    if (iterError)
+        return given;
+
+    auto foldCase = [](std::string value) {
+        for (char &ch : value) {
+            if (ch >= 'A' && ch <= 'Z')
+                ch = static_cast<char>(ch - 'A' + 'a');
+        }
+        return value;
+    };
+    const std::string wantedName = foldCase(given.filename().string());
+
+    while (it != end) {
+        const fs::path candidate = it->path();
+        if (foldCase(candidate.filename().string()) == wantedName)
+            return candidate;
+
+        it.increment(iterError);
+        if (iterError)
+            break;
+    }
+    return given;
+}
+"""
+    modapi_text = modapi_text[:start] + replacement + modapi_text[end:]
+    if "#include <system_error>" not in modapi_text:
+        modapi_text = modapi_text.replace(
+            "#include <filesystem>",
+            "#include <filesystem>\n#include <system_error>",
+            1
+        )
+    modapi.write_text(modapi_text)
+    print("Patched ModAPI.cpp resolvePath() for iOS Documents-relative paths.")
+else:
+    print("ModAPI.cpp already contains the iOS-safe path resolver.")
+
+# SDL may report more touch points than the engine's fixed eight-slot arrays.
+engine_cpp = path.parent / "RetroEngine.cpp"
+engine_text = engine_cpp.read_text()
+touch_old = """int count = SDL_GetNumTouchFingers(Engine.sdlEvents.tfinger.touchId);
+                touches   = 0;"""
+touch_new = """int count = SDL_GetNumTouchFingers(Engine.sdlEvents.tfinger.touchId);
+                if (count > 8)
+                    count = 8;
+                touches   = 0;"""
+if touch_new not in engine_text:
+    if touch_old not in engine_text:
+        raise SystemExit("Could not locate SDL touch enumeration for the bounds check.")
+    engine_text = engine_text.replace(touch_old, touch_new, 1)
+    engine_cpp.write_text(engine_text)
+    print("Added an eight-finger bound to the touch input array.")
+else:
+    print("Touch input array bound is already present.")
+
+# Keep the accelerated renderer as the preferred path, but do not abort iOS
+# startup when SDL cannot create it; retry with SDL's software renderer.
+drawing = path.parent / "Drawing.cpp"
+drawing_text = drawing.read_text()
+renderer_old = """    Engine.renderer = SDL_CreateRenderer(Engine.window, -1, SDL_RENDERER_ACCELERATED);
+
+    if (!Engine.renderer) {"""
+renderer_new = """    Engine.renderer = SDL_CreateRenderer(Engine.window, -1, SDL_RENDERER_ACCELERATED);
+
+#if RETRO_PLATFORM == RETRO_iOS
+    if (!Engine.renderer) {
+        PrintLog("Accelerated renderer unavailable; trying SDL software renderer. SDL error: %s", SDL_GetError());
+        SDL_ClearError();
+        Engine.renderer = SDL_CreateRenderer(Engine.window, -1, SDL_RENDERER_SOFTWARE);
+    }
+#endif
+
+    if (!Engine.renderer) {"""
+if renderer_new not in drawing_text:
+    if renderer_old not in drawing_text:
+        raise SystemExit("Could not locate SDL renderer creation for the iOS fallback.")
+    drawing_text = drawing_text.replace(renderer_old, renderer_new, 1)
+    drawing.write_text(drawing_text)
+    print("Added iOS software-renderer fallback.")
+else:
+    print("iOS software-renderer fallback is already present.")
 PY
 
 echo "Building libogg for arm64 iOS."
