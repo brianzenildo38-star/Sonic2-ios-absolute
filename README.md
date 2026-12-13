@@ -1,42 +1,20 @@
-# Sonic 2 Absolute — tentativa de port para iOS
+# Sonic 2 Absolute — port comunitário para iOS
 
-Este repositório é um projeto de port não oficial para iPhone. **Ainda não existe um IPA funcional neste repositório.**
+Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone. **Ainda não há IPA funcional.**
 
-## O que os arquivos enviados contêm
+O objetivo é uma versão completa com controles de toque, suporte a controle físico, salvamentos, importação de mods e menu para ativar/desativar mods.
 
-- `Sonic2Absolute_1.2.2_Setup.exe`: instalador para Windows.
-- `Sonic2Absolute_1.2.2_Setup.apk`: instalador Android do Team Forever. O APK contém um instalador Android/WebView; não é um projeto Xcode nem um aplicativo iOS.
-- `Sonic2Absolute_1.2.2_ModOnly.zip`: arquivos de mod (scripts e recursos), não o código-fonte completo do motor iOS.
-- `Data.rsdk`: arquivo de dados do Sonic 2 fornecido pelo proprietário. Ele não deve ser publicado nem incluído em repositório público.
+## Estado atual
 
-## Base técnica encontrada
+- Os arquivos do Team Forever enviados incluem um instalador Android, um pacote ModOnly com scripts/recursos do Absolute e um `Data.rsdk` fornecido pelo usuário.
+- Foi encontrado um fork comunitário do RSDKv4 com carregador de mods e uma organização de pastas compatível com Sonic 2 Absolute.
+- O projeto Xcode iOS legado desse fork está desatualizado e não compila diretamente com a árvore de fontes atual: há referências a arquivos ausentes, faltam dependências iOS e o projeto não inclui o `ModAPI.cpp` atual.
+- O arquivo `Data.rsdk` fornecido tem assinatura `RSDKvB`, mas seus hashes diferem do arquivo Android de referência documentado pelo port Vita. A compatibilidade precisa ser testada; isso não significa, por si só, que o arquivo esteja inválido.
 
-O repositório `ElspethThePict/TeamForever-v4-1.3`, branch `foreve`, contém um projeto Xcode legado chamado `RSDKv4 ios.xcodeproj`. Esse projeto é uma base do motor RSDKv4, **não um port pronto do Sonic 2 Absolute**.
+## Documentação técnica
 
-O próprio projeto lista dependências iOS que não estão incluídas no repositório upstream:
+Consulte [IOS_PORTING_STATUS.md](IOS_PORTING_STATUS.md) para a auditoria completa, os arquivos verificados, as dependências ausentes e o plano de implementação.
 
-- `dependencies/ios/Data.rsdk`
-- `dependencies/ios/libSDLMain.a`
-- `dependencies/ios/SDL2.framework`
-- `dependencies/ios/Ogg.framework`
-- `dependencies/ios/Vorbis.framework`
+## Privacidade e distribuição
 
-O arquivo `dependencies/ios/dependencies.txt` do upstream orienta compilar essas bibliotecas separadamente. Além disso, ainda será necessário integrar e validar os arquivos do mod Absolute no caminho de carregamento do motor iOS.
-
-## Como o projeto está organizado
-
-- `dependencies/ios/`: dependências locais e dados privados. Não enviar `Data.rsdk` para repositório público.
-- `.github/workflows/ios-engine-check.yml`: tentativa de compilação do motor iOS legado. O resultado, se compilar, será somente o motor-base RSDKv4; não deve ser confundido com Sonic 2 Absolute pronto.
-
-## Estado real
-
-1. [x] Repositório privado criado.
-2. [x] Pasta reservada para dependências iOS.
-3. [x] Instalador Windows, APK e pacote ModOnly inspecionados.
-4. [x] Projeto Xcode legado identificado.
-5. [ ] Obter/preparar as bibliotecas iOS exigidas pelo projeto.
-6. [ ] Adicionar o `Data.rsdk` ao ambiente privado de build.
-7. [ ] Integrar o mod Sonic 2 Absolute ao motor iOS.
-8. [ ] Compilar, instalar e testar no iPhone.
-
-**Não chamar uma compilação do motor-base de “IPA do Sonic 2 Absolute”.** O objetivo final só estará concluído depois que o mod for integrado e o jogo iniciar corretamente no aparelho.
+Este repositório deve permanecer privado enquanto contiver arquivos de trabalho do usuário. Não enviar o `Data.rsdk`, APKs originais ou outros assets de jogo para um repositório público. O IPA só será chamado de completo depois de iniciar o Sonic 2 Absolute e validar controles, áudio, salvamentos e mods em um iPhone.
