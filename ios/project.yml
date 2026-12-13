@@ -69,6 +69,10 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: gnu++17
         CLANG_CXX_LIBRARY: libc++
         CLANG_C_LANGUAGE_STANDARD: gnu11
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "__IPHONEOS__=1"
+          - "ASIO_STANDALONE=1"
         GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) __IPHONEOS__=1"
         CLANG_ENABLE_MODULES: YES
         ENABLE_BITCODE: NO
