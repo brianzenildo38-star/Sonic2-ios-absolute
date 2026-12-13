@@ -27,14 +27,25 @@ require_dir "$ENGINE/RSDKv4"
 require_file "$ENGINE/RSDKv4/RetroEngine.hpp"
 require_file "$ENGINE/RSDKv4/RetroEngine.cpp"
 require_file "$ENGINE/RSDKv4/ModAPI.cpp"
+require_file "$ENGINE/RSDKv4/Networking.cpp"
+require_file "$ENGINE/RSDKv4/Video.cpp"
 require_file "$ENGINE/RSDKv4/NativeObjects/All.cpp"
+require_file "$ENGINE/RSDKv4/NativeObjects/RetroGameLoop.cpp"
+require_file "$ENGINE/RSDKv4/NativeObjects/PauseMenu.cpp"
 require_file "$ENGINE/dependencies/all/tinyxml2/tinyxml2.cpp"
 require_file "$ENGINE/dependencies/all/theoraplay/theoraplay.c"
+require_file "$ENGINE/dependencies/all/theoraplay/theoraplay.h"
+require_file "$ENGINE/dependencies/all/stb-image/stb_image.h"
 require_dir "$ENGINE/dependencies/all/asio/asio/include"
 require_dir "$ENGINE/dependencies/ios/Assets.xcassets"
 require_file "$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
 
 mkdir -p "$BUILD" "$DEPS" "$INSTALL" "$OUTPUT"
+SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+CC="$(xcrun --sdk iphoneos --find clang)"
+AR="$(xcrun --sdk iphoneos --find ar)"
+RANLIB="$(xcrun --sdk iphoneos --find ranlib)"
+export SDKROOT="$SDK"
 
 echo "Patching the engine platform selection so iOS uses SDL2."
 python3 - "$ENGINE/RSDKv4/RetroEngine.hpp" <<'PY'
@@ -57,6 +68,7 @@ else:
 PY
 
 echo "Building libogg for arm64 iOS."
+rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
 cmake -S "$DEPS/ogg" -B "$BUILD/ogg-build" -G Xcode \
     -DCMAKE_SYSTEM_NAME=iOS \
@@ -65,13 +77,46 @@ cmake -S "$DEPS/ogg" -B "$BUILD/ogg-build" -G Xcode \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
     -DBUILD_TESTING=OFF \
     -DINSTALL_DOCS=OFF \
-    -DINSTALL_PKG_CONFIG_MODULE=OFF \
+    -DINSTALL_PKG_CONFIG_MODULE=ON \
     -DINSTALL_CMAKE_PACKAGE_MODULE=ON \
     -DCMAKE_INSTALL_PREFIX="$INSTALL"
 cmake --build "$BUILD/ogg-build" --config Release
 cmake --install "$BUILD/ogg-build" --config Release --prefix "$INSTALL"
+require_file "$INSTALL/lib/libogg.a"
+
+echo "Building the Theora decoder for arm64 iOS (video playback dependency)."
+rm -rf "$DEPS/theora" "$DEPS/libtheora-1.1.1"
+mkdir -p "$DEPS/theora"
+curl --fail --location --retry 3 \
+    https://downloads.xiph.org/releases/theora/libtheora-1.1.1.tar.xz \
+    --output "$DEPS/libtheora-1.1.1.tar.xz"
+tar -xJf "$DEPS/libtheora-1.1.1.tar.xz" -C "$DEPS"
+THEORA_SOURCE="$DEPS/libtheora-1.1.1"
+(
+    cd "$THEORA_SOURCE"
+    export CC AR RANLIB
+    export CPPFLAGS="-I$INSTALL/include"
+    export CFLAGS="-O2 -arch arm64 -isysroot $SDK -miphoneos-version-min=13.0"
+    export LDFLAGS="-arch arm64 -isysroot $SDK -miphoneos-version-min=13.0 -L$INSTALL/lib"
+    export PKG_CONFIG_PATH="$INSTALL/lib/pkgconfig"
+    ./configure \
+        --host=aarch64-apple-darwin \
+        --prefix="$INSTALL" \
+        --disable-shared \
+        --enable-static \
+        --disable-encode \
+        --disable-examples \
+        --disable-doc \
+        --disable-spec \
+        --disable-asm
+    make -j"$(sysctl -n hw.ncpu)"
+    make install
+)
+require_file "$INSTALL/include/theora/theoradec.h"
+require_file "$INSTALL/lib/libtheoradec.a"
 
 echo "Building libvorbis for arm64 iOS."
+rm -rf "$DEPS/vorbis" "$BUILD/vorbis-build"
 git clone --depth 1 --branch v1.3.7 https://github.com/xiph/vorbis.git "$DEPS/vorbis"
 cmake -S "$DEPS/vorbis" -B "$BUILD/vorbis-build" -G Xcode \
     -DCMAKE_SYSTEM_NAME=iOS \
@@ -84,12 +129,11 @@ cmake -S "$DEPS/vorbis" -B "$BUILD/vorbis-build" -G Xcode \
     -DCMAKE_INSTALL_PREFIX="$INSTALL"
 cmake --build "$BUILD/vorbis-build" --config Release
 cmake --install "$BUILD/vorbis-build" --config Release --prefix "$INSTALL"
-
-require_file "$INSTALL/lib/libogg.a"
 require_file "$INSTALL/lib/libvorbis.a"
 require_file "$INSTALL/lib/libvorbisfile.a"
 
 echo "Building SDL2's official iOS framework."
+rm -rf "$SDL_SOURCE" "$SDL_DERIVED" "$BUILD/SDL2.framework"
 git clone --depth 1 --branch release-2.30.11 https://github.com/libsdl-org/SDL.git "$SDL_SOURCE"
 xcodebuild \
     -project "$SDL_SOURCE/Xcode/SDL/SDL.xcodeproj" \
@@ -104,12 +148,10 @@ SDL_FRAMEWORK="$(find "$SDL_DERIVED/Build/Products" -type d -name SDL2.framework
 ditto "$SDL_FRAMEWORK" "$BUILD/SDL2.framework"
 require_file "$SDL_SOURCE/src/main/uikit/SDL_uikit_main.c"
 
-echo "Generating the Xcode project."
+echo "Generating the iOS Xcode project."
 command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen is not installed."
-(
-    cd "$ROOT"
-    xcodegen generate --spec ios/project.yml
-)
+xcodegen generate --spec "$ROOT/ios/project.yml" --project "$ROOT/ios"
+xcodebuild -list -project "$ROOT/ios/Sonic2Absolute.xcodeproj"
 
 echo "Compiling the unsigned iPhone application."
 xcodebuild \
@@ -135,4 +177,4 @@ ditto "$APP" "$BUILD/Payload/Sonic2Absolute.app"
 require_file "$OUTPUT/Sonic2Absolute-unsigned.ipa"
 
 echo "Unsigned IPA created: $OUTPUT/Sonic2Absolute-unsigned.ipa"
-echo "Game data is intentionally not bundled. Copy your own Data.rsdk and the mods folder into the app's Documents folder through Files."
+echo "Game data is intentionally not bundled. Copy your own Data.rsdk and the Mods folder into the app's Documents folder through Files."
