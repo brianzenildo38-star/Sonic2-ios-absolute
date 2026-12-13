@@ -42,3 +42,10 @@ Consulte [IOS_PORTING_STATUS.md](IOS_PORTING_STATUS.md) para a auditoria, corre�
 ## Privacidade e distribuição
 
 Este repositório deve permanecer privado enquanto contiver arquivos de trabalho do usuário. Não enviar `Data.rsdk`, APKs originais ou outros assets protegidos do jogo para um repositório público.
+
+
+## Créditos exibidos na abertura
+
+A tela inicial do app apresenta os créditos essenciais: Sonic 2 Absolute por Team Forever; jogo original por SEGA/Sonic Team; autor original do RSDK, Christian "Taxman" Whitehead; decompilação RSDKv4 por RubberDuckyCooly e stxticOVFL; e agradecimento à comunidade de modding Retro Engine. O aviso informa que se trata de um projeto de fãs sem fins lucrativos, não afiliado à SEGA.
+
+A lista oficial detalhada da equipe e colaboradores está disponível na [página de créditos do Team Forever](https://teamforeveronline.wixsite.com/home/team-and-thanks). A tela implementada é a splash de abertura do iOS; ela aparece antes do menu do jogo e não altera os dados/scripts originais do Sonic 2 Absolute.
