@@ -1,31 +1,40 @@
 # Sonic 2 Absolute — port comunitário para iOS
 
-Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone. **Ainda não há IPA compilado e validado.**
-
-O objetivo é uma versão completa com controles de toque, suporte a controle físico, salvamentos, importação de mods e menu para ativar/desativar mods.
+Projeto de engenharia para adaptar o motor RSDKv4 e o Sonic 2 Absolute ao iPhone.
 
 ## Estado atual
 
-- Foram adicionados um ponto de entrada UIKit/SDL para iOS, um Info.plist, uma definição de projeto XcodeGen e um script de compilação.
-- O workflow usa um runner macOS compatível e tenta compilar SDL2, Ogg, Theora e Vorbis para iOS ARM64.
-- O projeto inclui explicitamente as fontes do motor, ModAPI.cpp e NativeObjects/All.cpp, que agrega os objetos nativos e o menu de mods.
-- Os recursos originais do jogo não são empacotados no IPA. A intenção é importar o Data.rsdk e a pasta mods próprios pelo app Arquivos.
-- O primeiro disparo do Actions foi cancelado antes da primeira etapa. A configuração de runner foi corrigida, mas a compilação ainda precisa ser executada e avaliada.
+- **Primeiro IPA sem assinatura compilado com sucesso** no GitHub Actions.
+- O build inclui o motor RSDKv4, SDL2, Ogg, Theora, Vorbis e o carregador de mods do Team Forever.
+- A compilação foi feita para iPhone ARM64, com destino mínimo iOS 13.
+- O IPA não inclui o arquivo `Data.rsdk` nem os assets do jogo.
+- O app ainda não foi instalado nem testado em um iPhone físico. Portanto, inicialização do jogo, controles, áudio, saves e mods ainda não estão validados no aparelho.
 
-## Compilar
+## Baixar o primeiro IPA
 
-Abra a aba Actions do repositório e execute Build Sonic 2 Absolute for iOS. Quando uma execução terminar com sucesso, baixe o artefato Sonic2Absolute-iOS-unsigned.
+Abra a execução concluída do GitHub Actions e baixe o artefato **Sonic2Absolute-iOS-unsigned**:
 
-O artefato é um IPA sem assinatura. Ele precisará ser assinado pelo SideStore antes da instalação. A geração do arquivo, por si só, não comprova que o jogo funciona: ainda é necessário abrir o app e verificar dados, controles, áudio, salvamento e mods em um iPhone.
+[Baixar artefato IPA no GitHub Actions](https://github.com/brianzenildo38-star/Sonic2-ios-absolute/actions/runs/49147724580/artifacts/16689984129)
+
+O download do Actions é um ZIP que contém `Sonic2Absolute-unsigned.ipa`. O IPA é sem assinatura e precisa ser assinado pelo SideStore antes da instalação. O artefato expira em 27 de dezembro de 2026.
 
 ## Dados e mods
 
-O Data.rsdk e os assets do jogo não são incluídos no repositório nem no IPA. Depois de existir um build funcional, os dados próprios do usuário deverão ser colocados na pasta Documents do aplicativo, junto com a pasta mods.
+O `Data.rsdk` e os assets originais do jogo não são incluídos no repositório nem no IPA. Depois de instalar e abrir o aplicativo, coloque na pasta Documents do app, pelo app Arquivos:
+
+- `Data.rsdk` da cópia legítima do usuário;
+- a pasta `mods` com `modconfig.ini` e a pasta `Sonic 2 Absolute`.
+
+A compatibilidade do `Data.rsdk` enviado ainda precisa ser confirmada no iPhone. O pacote de mods também precisa ser validado após a primeira inicialização.
+
+## Compilação
+
+O workflow **Build Sonic 2 Absolute for iOS** pode ser executado na aba Actions do repositório. Usa um runner macOS, XcodeGen e dependências compiladas para iOS ARM64.
 
 ## Documentação técnica
 
-Consulte IOS_PORTING_STATUS.md para a auditoria, as dependências e os problemas ainda pendentes.
+Consulte [IOS_PORTING_STATUS.md](IOS_PORTING_STATUS.md) para a auditoria, correções, resultado da compilação e testes pendentes.
 
 ## Privacidade e distribuição
 
-Este repositório deve permanecer privado enquanto contiver arquivos de trabalho do usuário. Não enviar Data.rsdk, APKs originais ou outros assets protegidos do jogo para um repositório público.
+Este repositório deve permanecer privado enquanto contiver arquivos de trabalho do usuário. Não enviar `Data.rsdk`, APKs originais ou outros assets protegidos do jogo para um repositório público.
