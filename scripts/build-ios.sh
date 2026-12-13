@@ -273,6 +273,82 @@ if renderer_new not in drawing_text:
     print("Added iOS software-renderer fallback.")
 else:
     print("iOS software-renderer fallback is already present.")
+
+# The upstream mobile path assumes SDL always reports a desktop display mode.
+# Initialize the mode and try display bounds before falling back to the normal
+# 426px logical width; this prevents invalid dimensions or division by zero.
+mobile_display_old = """    SDL_DisplayMode dm;
+    SDL_GetDesktopDisplayMode(0, &dm);
+
+    bool landscape = dm.h < dm.w;
+    int h          = landscape ? dm.w : dm.h;
+    int w          = landscape ? dm.h : dm.w;
+
+    SCREEN_XSIZE = ((float)SCREEN_YSIZE * h / w);
+    if (SCREEN_XSIZE % 2)
+        ++SCREEN_XSIZE;
+
+    if (SCREEN_XSIZE >= 500)
+        SCREEN_XSIZE = 500;"""
+mobile_display_new = """    SDL_DisplayMode dm = {};
+    int displayW = 0;
+    int displayH = 0;
+    if (SDL_GetDesktopDisplayMode(0, &dm) == 0) {
+        displayW = dm.w;
+        displayH = dm.h;
+    }
+
+    if (displayW <= 0 || displayH <= 0) {
+        SDL_Rect bounds = {};
+        if (SDL_GetDisplayBounds(0, &bounds) == 0) {
+            displayW = bounds.w;
+            displayH = bounds.h;
+        }
+    }
+
+    if (displayW > 0 && displayH > 0) {
+        bool landscape = displayH < displayW;
+        int h          = landscape ? displayW : displayH;
+        int w          = landscape ? displayH : displayW;
+        SCREEN_XSIZE   = ((float)SCREEN_YSIZE * h / w);
+    }
+    else {
+        PrintLog("WARNING: SDL could not query the display size; using default logical width.");
+        SCREEN_XSIZE = DEFAULT_SCREEN_XSIZE;
+    }
+
+    if (SCREEN_XSIZE % 2)
+        ++SCREEN_XSIZE;
+
+    if (SCREEN_XSIZE >= 500)
+        SCREEN_XSIZE = 500;"""
+if mobile_display_new not in drawing_text:
+    if mobile_display_old not in drawing_text:
+        raise SystemExit("Could not locate the mobile display-mode block in Drawing.cpp.")
+    drawing_text = drawing_text.replace(mobile_display_old, mobile_display_new, 1)
+    print("Added validated iOS/mobile display-mode detection and safe fallback.")
+
+# iOS is a mobile device just like Android. The original condition overwrote
+# the dynamic screen width with the desktop configuration (426 * scale), which
+# then desynchronized rendering and touch coordinate dimensions.
+screen_dimensions_old = """#if RETRO_PLATFORM != RETRO_ANDROID
+    SetScreenDimensions(SCREEN_XSIZE_CONFIG * Engine.windowScale, SCREEN_YSIZE * Engine.windowScale);
+#else
+    SetScreenDimensions(SCREEN_XSIZE, SCREEN_YSIZE);
+#endif"""
+screen_dimensions_new = """#if RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
+    SetScreenDimensions(SCREEN_XSIZE, SCREEN_YSIZE);
+#else
+    SetScreenDimensions(SCREEN_XSIZE_CONFIG * Engine.windowScale, SCREEN_YSIZE * Engine.windowScale);
+#endif"""
+if screen_dimensions_new not in drawing_text:
+    if screen_dimensions_old not in drawing_text:
+        raise SystemExit("Could not locate SetScreenDimensions platform selection in Drawing.cpp.")
+    drawing_text = drawing_text.replace(screen_dimensions_old, screen_dimensions_new, 1)
+    print("Kept iOS screen, renderer and touch dimensions on the mobile coordinate path.")
+    drawing.write_text(drawing_text)
+else:
+    print("iOS mobile screen-dimension path is already present.")
 PY
 
 echo "Building libogg for arm64 iOS."
