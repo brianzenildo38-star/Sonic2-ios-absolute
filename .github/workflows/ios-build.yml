@@ -35,23 +35,36 @@ jobs:
           path: engine
           persist-credentials: false
 
-      - name: Fetch engine dependencies missing from the source snapshot
+      - name: Fetch pinned engine dependencies missing from the source snapshot
+        shell: bash
         run: |
           set -euo pipefail
           DEPS="engine/dependencies/all"
           mkdir -p "$DEPS"
-          git clone --depth 1 https://github.com/leethomason/tinyxml2.git "$DEPS/tinyxml2"
-          git clone --depth 1 https://github.com/nothings/stb.git "$DEPS/stb-image"
-          git clone --depth 1 https://github.com/chriskohlhoff/asio.git "$DEPS/asio"
-          git clone https://github.com/icculus/theoraplay.git "$DEPS/theoraplay"
-          git -C "$DEPS/theoraplay" checkout --detach df9a35baf3d8c59bc48cb68e8b108e00992168ce
+
+          fetch_commit() {
+            local url="$1"
+            local target="$2"
+            local commit="$3"
+            mkdir -p "$target"
+            git -C "$target" init
+            git -C "$target" remote add origin "$url"
+            git -C "$target" fetch --depth=1 origin "$commit"
+            git -C "$target" checkout --detach FETCH_HEAD
+          }
+
+          fetch_commit https://github.com/leethomason/tinyxml2.git "$DEPS/tinyxml2" 321ea883b7190d4e85cae5512a12e5eaa8f8731f
+          fetch_commit https://github.com/nothings/stb.git "$DEPS/stb-image" 21866938dc8288aec83f31bb02e655a0d3847cd7
+          fetch_commit https://github.com/chriskohlhoff/asio.git "$DEPS/asio" 12e0ce9e0500bf0f247dbd1ae894272656456079
+          fetch_commit https://github.com/icculus/theoraplay.git "$DEPS/theoraplay" df9a35baf3d8c59bc48cb68e8b108e00992168ce
+
           test -f "$DEPS/tinyxml2/tinyxml2.cpp"
           test -f "$DEPS/stb-image/stb_image.h"
           test -f "$DEPS/asio/asio/include/asio.hpp"
           test -f "$DEPS/theoraplay/theoraplay.h"
 
       - name: Install build tools
-        run: brew install cmake xcodegen pkgconf
+        run: brew install cmake xcodegen
 
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
