@@ -143,6 +143,7 @@ xcodebuild \
     -scheme "Framework-iOS" \
     -configuration Release \
     -sdk iphoneos \
+    -destination "generic/platform=iOS" \
     -derivedDataPath "$SDL_DERIVED" \
     CODE_SIGNING_ALLOWED=NO
 
