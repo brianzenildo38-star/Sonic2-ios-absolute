@@ -4,23 +4,24 @@
 #include <unistd.h>
 #include <string>
 
-static std::string gDocumentsPath;
+extern int SDL_main(int argc, char *argv[]);
 
+// RSDKv4 stores user saves in the app's writable Documents directory.
 const char *getDocumentsPath(void)
 {
+    static std::string documentsPath;
     @autoreleasepool {
-        NSFileManager *fileManager = [NSFileManager defaultManager];
-        NSURL *documentsURL = [[fileManager URLsForDirectory:NSDocumentDirectory
-                                                   inDomains:NSUserDomainMask] firstObject];
-        if (!documentsURL)
-            return "";
-
-        const char *path = documentsURL.fileSystemRepresentation;
-        if (path)
-            gDocumentsPath.assign(path);
+        NSURL *documentsURL = [[[NSFileManager defaultManager]
+            URLsForDirectory:NSDocumentDirectory
+                   inDomains:NSUserDomainMask] firstObject];
+        if (documentsURL != nil) {
+            const char *path = [documentsURL fileSystemRepresentation];
+            if (path != nullptr) {
+                documentsPath.assign(path);
+            }
+        }
     }
-
-    return gDocumentsPath.c_str();
+    return documentsPath.c_str();
 }
 
 int main(int argc, char *argv[])
@@ -28,13 +29,14 @@ int main(int argc, char *argv[])
     @autoreleasepool {
         NSFileManager *fileManager = [NSFileManager defaultManager];
         NSURL *documentsURL = [[fileManager URLsForDirectory:NSDocumentDirectory
-                                                    inDomains:NSUserDomainMask] firstObject];
+                                                   inDomains:NSUserDomainMask] firstObject];
 
         NSError *error = nil;
-        if (![fileManager createDirectoryAtURL:documentsURL
-                    withIntermediateDirectories:YES
-                                     attributes:nil
-                                          error:&error]) {
+        if (documentsURL == nil ||
+            ![fileManager createDirectoryAtURL:documentsURL
+                   withIntermediateDirectories:YES
+                                    attributes:nil
+                                         error:&error]) {
             NSLog(@"Could not prepare Documents directory: %@", error);
             return 1;
         }
