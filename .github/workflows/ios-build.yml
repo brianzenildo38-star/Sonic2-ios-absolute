@@ -15,9 +15,15 @@ permissions:
 jobs:
   build-ios:
     name: Build unsigned iPhone IPA
-    runs-on: macos-14
-    timeout-minutes: 75
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
+      - name: Show Xcode and runner versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
+
       - name: Check out the iOS port project
         uses: actions/checkout@v4
 
