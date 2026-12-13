@@ -20,12 +20,16 @@ O download do Actions é um ZIP que contém `Sonic2Absolute-unsigned.ipa`. O IPA
 
 ## Dados e mods
 
-O `Data.rsdk` e os assets originais do jogo não são incluídos no repositório nem no IPA. Depois de instalar e abrir o aplicativo, coloque na pasta Documents do app, pelo app Arquivos:
+Os arquivos de jogo não são mantidos no código-fonte público. O workflow agora aceita um diretório privado `user-assets/` no clone usado para compilar, com:
 
-- `Data.rsdk` da cópia legítima do usuário;
-- a pasta `mods` com `modconfig.ini` e a pasta `Sonic 2 Absolute`.
+- `user-assets/Data.rsdk`;
+- `user-assets/mods/modconfig.ini`;
+- `user-assets/mods/Sonic 2 Absolute/mod.ini` e as pastas de dados/scripts;
+- alternativamente, o ZIP original ModOnly dentro de `user-assets/`.
 
-A compatibilidade do `Data.rsdk` enviado ainda precisa ser confirmada no iPhone. O pacote de mods também precisa ser validado após a primeira inicialização.
+Quando esses arquivos estão presentes, o build os incorpora ao IPA em `GameData/`. Na primeira abertura, o app copia os dados para Documents sem sobrescrever arquivos que já existam. Sem esses arquivos, o workflow gera apenas o motor e avisa que o app não está pronto para jogar.
+
+A compatibilidade do `Data.rsdk` do usuário e o funcionamento do pacote de mods ainda precisam ser confirmados no iPhone.
 
 ## Compilação
 
