@@ -437,6 +437,7 @@ ditto "$SDL_FRAMEWORK" "$BUILD/SDL2.framework"
 require_file "$SDL_SOURCE/src/main/uikit/SDL_uikit_main.c"
 
 echo "Adding the opening attribution screen."
+echo "Using autoresizing launch-screen labels for portrait/landscape iPhone layouts."
 LAUNCH_STORYBOARD="$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
 require_file "$LAUNCH_STORYBOARD"
 python3 "$ROOT/scripts/add-ios-launch-credits.py" "$LAUNCH_STORYBOARD"
