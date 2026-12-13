@@ -126,3 +126,8 @@ O README do port comunitário Vita documenta como referência um arquivo Android
 - Não publicar o APK Android nem binários Android dentro do IPA.
 - Preservar os avisos e a licença do código decompilado; não redistribuir assets de jogo protegidos.
 - Não anunciar o jogo como testado ou funcional no aparelho até completar os testes acima.
+
+
+## Créditos na abertura do iOS
+
+O build injeta uma tela inicial de atribuição no LaunchScreen do iOS, antes da inicialização do motor. Ela credita Team Forever, SEGA/Sonic Team, Christian "Taxman" Whitehead, RubberDuckyCooly, stxticOVFL e a comunidade Retro Engine. O texto também identifica o projeto como fan project não oficial e sem fins lucrativos. Essa tela é a abertura do aplicativo; não modifica o vídeo, a sequência ou os scripts internos do jogo.
