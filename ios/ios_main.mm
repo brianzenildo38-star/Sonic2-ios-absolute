@@ -4,8 +4,6 @@
 #include <unistd.h>
 #include <string>
 
-extern int SDL_main(int argc, char *argv[]);
-
 // RSDKv4 stores user saves in the app's writable Documents directory.
 const char *getDocumentsPath(void)
 {
