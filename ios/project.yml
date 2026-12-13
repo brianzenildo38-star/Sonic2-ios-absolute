@@ -38,7 +38,6 @@ targets:
       - path: ../engine/RSDKv4/NativeObjects/All.cpp
       - path: ../engine/dependencies/all/tinyxml2/tinyxml2.cpp
       - path: ../engine/dependencies/all/theoraplay/theoraplay.c
-      - path: ../build/ios/SDL2-src/src/main/uikit/SDL_uikit_main.c
       - path: ios_main.mm
       - path: ../engine/dependencies/ios/Assets.xcassets
         buildPhase: resources
@@ -70,20 +69,11 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: gnu++17
         CLANG_CXX_LIBRARY: libc++
         CLANG_C_LANGUAGE_STANDARD: gnu11
-        OTHER_CPLUSPLUSFLAGS:
-          - "$(inherited)"
-          - "-fpermissive"
-          - "-fsigned-char"
-          - "-fno-strict-aliasing"
-          - "-Wno-write-strings"
-          - "-Wno-narrowing"
-        OTHER_CFLAGS:
-          - "$(inherited)"
-          - "-fsigned-char"
-          - "-fno-strict-aliasing"
         CLANG_ENABLE_MODULES: YES
         ENABLE_BITCODE: NO
         CODE_SIGNING_ALLOWED: NO
+        OTHER_CPLUSPLUSFLAGS: "$(inherited) -fpermissive -fsigned-char"
+        OTHER_CFLAGS: "$(inherited) -fsigned-char"
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../engine/RSDKv4"
