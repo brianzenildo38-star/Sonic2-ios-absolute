@@ -101,7 +101,7 @@ THEORA_SOURCE="$DEPS/libtheora-1.1.1"
     export LDFLAGS="-arch arm64 -isysroot $SDK -miphoneos-version-min=13.0 -L$INSTALL/lib"
     export PKG_CONFIG_PATH="$INSTALL/lib/pkgconfig"
     ./configure \
-        --host=aarch64-apple-darwin \
+        --host=arm-apple-darwin \
         --prefix="$INSTALL" \
         --disable-shared \
         --enable-static \
