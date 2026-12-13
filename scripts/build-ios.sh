@@ -126,6 +126,38 @@ if userdata_decl not in userdata_text:
 else:
     print("Userdata.cpp already declares the Documents path bridge.")
 
+# On iOS, save redirection can target a mod-relative path. Set gamePath and
+# modsPath to the app's absolute Documents directory instead of leaving them
+# empty (BASE_PATH is intentionally empty because the app chdirs into Documents).
+userdata_path_block = """        sceIoMkdir(dirBuffer, 0777);
+    }
+#endif
+
+    char buffer[0x100];"""
+userdata_path_replacement = """        sceIoMkdir(dirBuffer, 0777);
+    }
+#elif RETRO_PLATFORM == RETRO_iOS
+    {
+        const char *documentsPath = getDocumentsPath();
+        if (documentsPath && documentsPath[0]) {
+            snprintf(gamePath, sizeof(gamePath), "%s/", documentsPath);
+#if RETRO_USE_MOD_LOADER
+            snprintf(modsPath, sizeof(modsPath), "%s/", documentsPath);
+#endif
+        }
+    }
+#endif
+
+    char buffer[0x100];"""
+if "const char *documentsPath = getDocumentsPath();" not in userdata_text:
+    if userdata_path_block not in userdata_text:
+        raise SystemExit("Could not locate the end of InitUserdata() platform setup.")
+    userdata_text = userdata_text.replace(userdata_path_block, userdata_path_replacement, 1)
+    userdata.write_text(userdata_text)
+    print("Set iOS gamePath/modsPath to the absolute Documents directory for save redirection.")
+else:
+    print("iOS gamePath/modsPath Documents setup is already present.")
+
 # RSDK's resolver must handle relative paths such as "mods" when the iOS
 # working directory is Documents. An empty parent path must mean current_path,
 # not an empty directory_iterator (which can throw and terminate startup).
