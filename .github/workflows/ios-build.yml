@@ -8,6 +8,7 @@ on:
       - "ios/**"
       - "scripts/build-ios.sh"
       - "scripts/add-ios-launch-credits.py"
+      - "scripts/generate-ios-icon.swift"
       - "IOS_PORTING_STATUS.md"
       - "user-assets/**"
 
