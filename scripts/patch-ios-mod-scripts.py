@@ -192,13 +192,13 @@ def extend_object_values(script_root: Path, engine_script_cpp: Path) -> int:
                      f"                    case VAR_OBJECTVALUE{i}: {{\n"
                      f"                        scriptEng.operands[i] = objectEntityList[arrayVal].values[{i}];\n"
                      f"                        break;\n"
-                     f"                    }\n" for i in extra), "value read cases")
+                     f"                    }}\n" for i in extra), "value read cases")
     insert_after(r"case VAR_OBJECTVALUE47: \{\s*objectEntityList\[arrayVal\]\.values\[47\] = scriptEng\.operands\[i\];\s*break;\s*\}[ \t]*\r?\n",
                  "".join(
                      f"                    case VAR_OBJECTVALUE{i}: {{\n"
                      f"                        objectEntityList[arrayVal].values[{i}] = scriptEng.operands[i];\n"
                      f"                        break;\n"
-                     f"                    }\n" for i in extra), "value write cases")
+                     f"                    }}\n" for i in extra), "value write cases")
     text, n = re.subn(r"scriptEng\.operands\[1\] < 48\b", f"scriptEng.operands[1] < {total}", text)
     if n != 2:
         raise SystemExit(f"Expected two Get/SetObjectValue bounds checks, found {n}.")
