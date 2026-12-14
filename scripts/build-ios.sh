@@ -944,14 +944,16 @@ text = path.read_text()
 old = "            LoadStageFiles();"
 new = """            LoadStageFiles();
 #if RETRO_PLATFORM == RETRO_iOS
-            const char *iosStageFolder = stageList[activeStageList][stageListPosition].folder;
-            if (Engine.gameMode == ENGINE_SCRIPTERROR) {
-                PrintLog("[iOS runtime] SCRIPT_ERROR list=%d scene=%d folder=%s",
-                         activeStageList, stageListPosition, iosStageFolder);
-            }
-            else {
-                PrintLog("[iOS runtime] STAGE_READY list=%d scene=%d folder=%s",
-                         activeStageList, stageListPosition, iosStageFolder);
+            {
+                const char *iosStageFolder = stageList[activeStageList][stageListPosition].folder;
+                if (Engine.gameMode == ENGINE_SCRIPTERROR) {
+                    PrintLog("[iOS runtime] SCRIPT_ERROR list=%d scene=%d folder=%s",
+                             activeStageList, stageListPosition, iosStageFolder);
+                }
+                else {
+                    PrintLog("[iOS runtime] STAGE_READY list=%d scene=%d folder=%s",
+                             activeStageList, stageListPosition, iosStageFolder);
+                }
             }
 #endif"""
 if new not in text:
