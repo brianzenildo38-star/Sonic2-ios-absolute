@@ -7,12 +7,13 @@ guard CommandLine.arguments.count == 2 else {
 }
 
 let outputURL = URL(fileURLWithPath: CommandLine.arguments[1])
-let size = 1024
+let pixelSize = 1024
+let size = CGFloat(pixelSize)
 let canvas = NSRect(x: 0, y: 0, width: size, height: size)
 guard let bitmap = NSBitmapImageRep(
     bitmapDataPlanes: nil,
-    pixelsWide: size,
-    pixelsHigh: size,
+    pixelsWide: pixelSize,
+    pixelsHigh: pixelSize,
     bitsPerSample: 8,
     samplesPerPixel: 4,
     hasAlpha: false,
@@ -42,7 +43,7 @@ for index in 0..<15 {
     let path = NSBezierPath()
     path.lineWidth = CGFloat(index % 3 == 0 ? 12 : 5)
     path.move(to: NSPoint(x: -80, y: y))
-    path.line(to: NSPoint(x: 350 + (index % 4) * 90, y: y + 180))
+    path.line(to: NSPoint(x: CGFloat(350 + (index % 4) * 90), y: y + 180))
     NSColor(calibratedRed: 0.45, green: 0.90, blue: 1.0, alpha: 0.20).setStroke()
     path.stroke()
 }
@@ -72,7 +73,7 @@ let titleAttributes: [NSAttributedString.Key: Any] = [
 ]
 let monogram = NSAttributedString(string: "S2", attributes: titleAttributes)
 let monogramSize = monogram.size()
-monogram.draw(at: NSPoint(x: (CGFloat(size) - monogramSize.width) / 2 - 10, y: 300))
+monogram.draw(at: NSPoint(x: (size - monogramSize.width) / 2 - 10, y: 300))
 
 func drawLabel(_ text: String, fontSize: CGFloat, y: CGFloat, color: NSColor) {
     let font = NSFont(name: "AvenirNext-Heavy", size: fontSize) ?? NSFont.systemFont(ofSize: fontSize, weight: .heavy)
