@@ -41,6 +41,8 @@ targets:
       - path: ios_main.mm
       - path: Assets.xcassets
         buildPhase: resources
+      - path: ../build/ios/GameData
+        buildPhase: resources
       - path: ../engine/dependencies/ios/Base.lproj/LaunchScreen.storyboard
         buildPhase: resources
     dependencies:
@@ -66,7 +68,7 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "13.0"
         TARGETED_DEVICE_FAMILY: "1"
         ARCHS: arm64
-        SUPPORTED_PLATFORMS: iphoneos
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         CLANG_CXX_LANGUAGE_STANDARD: gnu++17
         CLANG_CXX_LIBRARY: libc++
         CLANG_C_LANGUAGE_STANDARD: gnu11
@@ -101,3 +103,28 @@ targets:
           - "$(SRCROOT)/../build/ios/deps/install/lib/libvorbis.a"
           - "$(SRCROOT)/../build/ios/deps/install/lib/libogg.a"
           - "-lm"
+
+  Sonic2AbsoluteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: ../tests/ios
+    dependencies:
+      - target: Sonic2Absolute
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brianzenildo.sonic2absolute.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+
+schemes:
+  Sonic2Absolute:
+    build:
+      targets:
+        Sonic2Absolute: all
+        Sonic2AbsoluteUITests: [test]
+    test:
+      targets:
+        - Sonic2AbsoluteUITests
