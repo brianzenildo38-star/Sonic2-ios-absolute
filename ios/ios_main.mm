@@ -82,9 +82,23 @@ static void mergeBundledItem(NSURL *sourceURL, NSURL *destinationURL)
         return;
     }
 
-    // Existing files are user-owned; never overwrite them.
-    if (destinationExists)
-        return;
+    // Preserve user files, but refresh the bundled base data pack if an
+    // older or incomplete copy is already present in this app's Documents.
+    if (destinationExists) {
+        BOOL isBaseDataPack = [sourceURL.lastPathComponent isEqualToString:@"Data.rsdk"];
+        if (!isBaseDataPack || destinationIsDirectory)
+            return;
+
+        if ([fileManager contentsEqualAtPath:sourceURL.path andPath:destinationURL.path])
+            return;
+
+        NSError *removeError = nil;
+        if (![fileManager removeItemAtURL:destinationURL error:&removeError]) {
+            NSLog(@"Could not replace outdated Data.rsdk in Documents: %@", removeError);
+            return;
+        }
+        NSLog(@"Replacing outdated Documents/Data.rsdk with the bundled base data pack.");
+    }
 
     NSError *copyError = nil;
     if (![fileManager copyItemAtURL:sourceURL toURL:destinationURL error:&copyError]) {
