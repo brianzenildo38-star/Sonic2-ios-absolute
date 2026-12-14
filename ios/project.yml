@@ -42,6 +42,7 @@ targets:
       - path: Assets.xcassets
         buildPhase: resources
       - path: ../build/ios/GameData
+        type: folder
         buildPhase: resources
       - path: ../engine/dependencies/ios/Base.lproj/LaunchScreen.storyboard
         buildPhase: resources
