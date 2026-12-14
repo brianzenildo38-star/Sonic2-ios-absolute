@@ -41,9 +41,11 @@ s = replace_once(s,
     "                    case VAR_OBJECTVALUE47: {\n                        objectEntityList[arrayVal].values[47] = scriptEng.operands[i];\n                        break;\n                    }\n" + write_cases + "                    case VAR_STAGESTATE:",
     "variable write cases")
 
-s = replace_once(s, "if (scriptEng.operands[1] < 48)", "if (scriptEng.operands[1] < 64)", "GetObjectValue bound")
-# The second occurrence is SetObjectValue.
-s = replace_once(s, "if (scriptEng.operands[1] < 48)", "if (scriptEng.operands[1] < 64)", "SetObjectValue bound")
+bound_old = "if (scriptEng.operands[1] < 48)"
+bound_count = s.count(bound_old)
+if bound_count != 2:
+    raise SystemExit(f"Object value bounds: expected 2 occurrences (GetObjectValue and SetObjectValue), found {bound_count}")
+s = s.replace(bound_old, "if (scriptEng.operands[1] < 64)")
 script.write_text(s)
 
 o = obj.read_text()
