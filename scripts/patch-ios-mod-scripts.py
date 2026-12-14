@@ -134,6 +134,78 @@ def patch_tree(script_root: Path) -> dict[str, int]:
 
 
 
+
+
+VALUE_RE = re.compile(r"\bobject\.value(\d+)\b", re.IGNORECASE)
+MAX_OBJECT_VALUES = 512
+
+
+def extend_object_values(script_root: Path, engine_script_cpp: Path) -> int:
+    """Grow the engine's per-object value slots to what the scripts use.
+
+    Team Forever's Vita snapshot only knows Object.Value0..Value47, while
+    Sonic 2 Absolute's player script uses higher slots (Value48 and up). Any
+    unknown operand stops script parsing, so title and stages never load.
+    """
+    engine_dir = engine_script_cpp.parent
+    object_hpp = engine_dir / "Object.hpp"
+    if not object_hpp.is_file():
+        raise SystemExit(f"Engine Object.hpp not found: {object_hpp}")
+
+    highest = -1
+    for path in script_root.rglob("*.txt"):
+        text = path.read_text(encoding="utf-8", errors="strict")
+        for found in VALUE_RE.finditer(text):
+            highest = max(highest, int(found.group(1)))
+
+    needed = highest + 1
+    if needed <= 48:
+        print("Scripts use only Object.Value0-47; no engine extension needed.")
+        return 48
+    total = ((needed + 7) // 8) * 8
+    if total > MAX_OBJECT_VALUES:
+        raise SystemExit(f"Scripts use Object.Value{highest}; refusing more than {MAX_OBJECT_VALUES} slots.")
+
+    header = object_hpp.read_text(encoding="utf-8")
+    header, count = re.subn(r"int values\[\d+\];", f"int values[{total}];", header, count=1)
+    if count != 1:
+        raise SystemExit("Could not find 'int values[N];' in Object.hpp.")
+    object_hpp.write_text(header, encoding="utf-8")
+
+    text = engine_script_cpp.read_text(encoding="utf-8")
+    if '"object.value48"' in text:
+        raise SystemExit("Script.cpp already has Object.Value48; refusing an uncertain second patch.")
+    extra = range(48, total)
+
+    def insert_after(pattern: str, addition: str, label: str) -> None:
+        nonlocal text
+        text, n = re.subn(pattern, lambda m: m.group(0) + addition, text, count=1)
+        if n != 1:
+            raise SystemExit(f"Could not locate {label} in Script.cpp.")
+
+    insert_after(r'[ \t]*"object\.value47",[ \t]*\r?\n',
+                 "".join(f'    "object.value{i}",\n' for i in extra), "variable names")
+    insert_after(r'[ \t]*VAR_OBJECTVALUE47,[ \t]*\r?\n',
+                 "".join(f"    VAR_OBJECTVALUE{i},\n" for i in extra), "variable enum")
+    insert_after(r"case VAR_OBJECTVALUE47: \{\s*scriptEng\.operands\[i\] = objectEntityList\[arrayVal\]\.values\[47\];\s*break;\s*\}[ \t]*\r?\n",
+                 "".join(
+                     f"                    case VAR_OBJECTVALUE{i}: {{\n"
+                     f"                        scriptEng.operands[i] = objectEntityList[arrayVal].values[{i}];\n"
+                     f"                        break;\n"
+                     f"                    }\n" for i in extra), "value read cases")
+    insert_after(r"case VAR_OBJECTVALUE47: \{\s*objectEntityList\[arrayVal\]\.values\[47\] = scriptEng\.operands\[i\];\s*break;\s*\}[ \t]*\r?\n",
+                 "".join(
+                     f"                    case VAR_OBJECTVALUE{i}: {{\n"
+                     f"                        objectEntityList[arrayVal].values[{i}] = scriptEng.operands[i];\n"
+                     f"                        break;\n"
+                     f"                    }\n" for i in extra), "value write cases")
+    text, n = re.subn(r"scriptEng\.operands\[1\] < 48\b", f"scriptEng.operands[1] < {total}", text)
+    if n != 2:
+        raise SystemExit(f"Expected two Get/SetObjectValue bounds checks, found {n}.")
+    engine_script_cpp.write_text(text, encoding="utf-8")
+    print(f"Extended Object.Value slots from 48 to {total} (scripts use up to Value{highest}).")
+    return total
+
 def validate_native_calls(script_root: Path, engine_script_cpp: Path) -> int:
     """Fail the iOS package if an executable script calls a missing opcode."""
     if not engine_script_cpp.is_file():
@@ -223,6 +295,7 @@ def main() -> None:
     args = parser.parse_args()
     patch_tree(args.scripts)
     if args.engine_script_cpp is not None:
+        extend_object_values(args.scripts, args.engine_script_cpp)
         validate_native_calls(args.scripts, args.engine_script_cpp)
 
 
