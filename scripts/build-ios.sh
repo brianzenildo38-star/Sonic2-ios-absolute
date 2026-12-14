@@ -351,6 +351,46 @@ else:
     print("iOS mobile screen-dimension path is already present.")
 PY
 
+echo "Enabling persistent iOS startup diagnostics."
+python3 - "$ENGINE/RSDKv4/Debug.hpp" "$ENGINE/RSDKv4/RetroEngine.cpp" <<'PY'
+from pathlib import Path
+import sys
+
+debug = Path(sys.argv[1])
+text = debug.read_text()
+old = "if (engineDebugMode) {"
+new = "if (engineDebugMode || RETRO_PLATFORM == RETRO_iOS) {"
+count = text.count(old)
+if count != 2 and new not in text:
+    raise SystemExit(f"Expected two PrintLog guards in Debug.hpp, found {count}; refusing an uncertain patch.")
+if old in text:
+    text = text.replace(old, new)
+    debug.write_text(text)
+    print("Enabled PrintLog-to-log.txt on iOS.")
+else:
+    print("iOS PrintLog logging is already enabled.")
+
+engine = Path(sys.argv[2])
+text = engine.read_text()
+replacements = [
+    ("    InitUserdata();", "    InitUserdata();\n    PrintLog(\"iOS startup: InitUserdata complete\");"),
+    ("    InitMods();", "    InitMods();\n    PrintLog(\"iOS startup: InitMods complete\");"),
+    ("    CheckRSDKFile(dest);", "    PrintLog(\"iOS startup: checking data pack '%s'\", dest);\n    CheckRSDKFile(dest);\n    PrintLog(\"iOS startup: data pack check complete\");"),
+    ("    if (LoadGameConfig(\"Data/Game/GameConfig.bin\")) {", "    PrintLog(\"iOS startup: loading Data/Game/GameConfig.bin\");\n    if (LoadGameConfig(\"Data/Game/GameConfig.bin\")) {\n        PrintLog(\"iOS startup: GameConfig loaded\");"),
+    ("        if (InitRenderDevice()) {", "        PrintLog(\"iOS startup: initializing render device\");\n        if (InitRenderDevice()) {\n            PrintLog(\"iOS startup: render device ready\");"),
+    ("            if (InitAudioPlayback()) {", "            PrintLog(\"iOS startup: initializing audio\");\n            if (InitAudioPlayback()) {\n                PrintLog(\"iOS startup: audio initialization complete\");"),
+    ("                InitFirstStage();", "                PrintLog(\"iOS startup: initializing first stage\");\n                InitFirstStage();\n                PrintLog(\"iOS startup: first stage initialized\");"),
+]
+for old, new in replacements:
+    if new in text:
+        continue
+    if old not in text:
+        raise SystemExit(f"Expected engine marker not found: {old!r}; refusing an uncertain patch.")
+    text = text.replace(old, new, 1)
+engine.write_text(text)
+print("Added startup checkpoints for data, GameConfig, rendering, audio, and first stage.")
+PY
+
 echo "Building libogg for arm64 iOS."
 rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
