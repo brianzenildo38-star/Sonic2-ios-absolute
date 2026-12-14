@@ -974,8 +974,10 @@ import sys
 path = Path(sys.argv[1])
 text = path.read_text()
 old = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
+        PrintLog("iOS startup: GameConfig loaded");
         if (InitRenderDevice()) {"""
 new = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
+        PrintLog("iOS startup: GameConfig loaded");
 #if RETRO_PLATFORM == RETRO_iOS
         // UI tests select a real stage from GameConfig instead of guessing a
         // folder name such as Zone01, which is not guaranteed to exist.
