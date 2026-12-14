@@ -230,6 +230,35 @@ if script_replacement not in reader_text:
 else:
     print("Active-mod Scripts/ lookup for iOS is already present.")
 
+# Patch the engine entry point so iOS never launches into the developer menu.
+main_cpp = path.parent / "main.cpp"
+main_text = main_cpp.read_text()
+main_old = """#if !RETRO_USE_ORIGINAL_CODE
+    parseArguments(argc, argv);
+#endif
+
+    SDL_SetHint(SDL_HINT_WINRT_HANDLE_BACK_BUTTON, "1");"""
+main_new = """#if !RETRO_USE_ORIGINAL_CODE
+    parseArguments(argc, argv);
+#endif
+
+#if RETRO_PLATFORM == RETRO_iOS
+    // The iOS app is a retail-style launch: never expose the desktop developer
+    // console/menu, even if SDL or the host supplies a console=true argument.
+    Engine.devMenu = false;
+    Engine.consoleEnabled = false;
+#endif
+
+    SDL_SetHint(SDL_HINT_WINRT_HANDLE_BACK_BUTTON, "1");"""
+if main_new not in main_text:
+    if main_old not in main_text:
+        raise SystemExit("Could not locate main.cpp startup argument block.")
+    main_text = main_text.replace(main_old, main_new, 1)
+    main_cpp.write_text(main_text)
+    print("Disabled developer menu and console mode for iOS startup.")
+else:
+    print("iOS developer menu/console startup override is already present.")
+
 # Userdata.cpp owns the save-file calls and needs the iOS bridge declaration
 # in its own translation unit. Keep it unconditional: non-iOS builds do not
 # call the function, while iOS resolves it from ios_main.mm.
