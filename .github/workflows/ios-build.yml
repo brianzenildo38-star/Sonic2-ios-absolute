@@ -74,12 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p user-assets
-          gh release download V1 \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --pattern "Data.rsdk" \\
-            --pattern "Sonic2Absolute_1.2.2_ModOnly.zip" \\
-            --dir user-assets \\
-            --clobber
+          gh release download "V1" --repo "$GITHUB_REPOSITORY" --pattern "Data.rsdk" --pattern "Sonic2Absolute_1.2.2_ModOnly.zip" --dir user-assets --clobber
           test -s user-assets/Data.rsdk
           test -s user-assets/Sonic2Absolute_1.2.2_ModOnly.zip
           echo "Release game assets downloaded and verified by file presence."
