@@ -184,11 +184,12 @@ script_replacement = """#if RETRO_PLATFORM == RETRO_iOS && RETRO_USE_MOD_LOADER
 #if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
 #if RETRO_USE_MOD_LOADER
     if (addPath) {"""
-if script_replacement not in modapi_text:
-    if script_patch not in modapi_text:
+reader_text = reader.read_text()
+if script_replacement not in reader_text:
+    if script_patch not in reader_text:
         raise SystemExit("Could not locate Reader.cpp loose-file path block for script lookup patch.")
-    modapi_text = modapi_text.replace(script_patch, script_replacement, 1)
-    modapi.write_text(modapi_text)
+    reader_text = reader_text.replace(script_patch, script_replacement, 1)
+    reader.write_text(reader_text)
     print("Added active-mod Scripts/ lookup for iOS.")
 else:
     print("Active-mod Scripts/ lookup for iOS is already present.")
