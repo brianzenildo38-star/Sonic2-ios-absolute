@@ -74,8 +74,8 @@ let monogram = NSAttributedString(string: "S2", attributes: titleAttributes)
 let monogramSize = monogram.size()
 monogram.draw(at: NSPoint(x: (CGFloat(size) - monogramSize.width) / 2 - 10, y: 300))
 
-func drawLabel(_ text: String, size: CGFloat, y: CGFloat, color: NSColor) {
-    let font = NSFont(name: "AvenirNext-Heavy", size: size) ?? NSFont.systemFont(ofSize: size, weight: .heavy)
+func drawLabel(_ text: String, fontSize: CGFloat, y: CGFloat, color: NSColor) {
+    let font = NSFont(name: "AvenirNext-Heavy", size: fontSize) ?? NSFont.systemFont(ofSize: fontSize, weight: .heavy)
     let attrs: [NSAttributedString.Key: Any] = [
         .font: font,
         .foregroundColor: color,
@@ -84,11 +84,11 @@ func drawLabel(_ text: String, size: CGFloat, y: CGFloat, color: NSColor) {
     ]
     let value = NSAttributedString(string: text, attributes: attrs)
     let measured = value.size()
-    value.draw(at: NSPoint(x: (CGFloat(size) - measured.width) / 2, y: y))
+    value.draw(at: NSPoint(x: (1024 - measured.width) / 2, y: y))
 }
 
-drawLabel("SONIC 2", size: 112, y: 188, color: NSColor.white)
-drawLabel("ABSOLUTE", size: 76, y: 92, color: NSColor(calibratedRed: 1, green: 0.91, blue: 0.50, alpha: 1))
+drawLabel("SONIC 2", fontSize: 112, y: 188, color: NSColor.white)
+drawLabel("ABSOLUTE", fontSize: 76, y: 92, color: NSColor(calibratedRed: 1, green: 0.91, blue: 0.50, alpha: 1))
 
 // Finish with a subtle blue edge highlight.
 let border = NSBezierPath(roundedRect: NSRect(x: 16, y: 16, width: 992, height: 992), xRadius: 90, yRadius: 90)
