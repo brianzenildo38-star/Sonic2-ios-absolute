@@ -966,6 +966,37 @@ else:
     print("iOS stage diagnostics are already present.")
 PY
 
+echo "Adding a deterministic simulator selector for the first regular stage."
+python3 - "$ENGINE/RSDKv4/RetroEngine.cpp" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
+        if (InitRenderDevice()) {"""
+new = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
+#if RETRO_PLATFORM == RETRO_iOS
+        // UI tests select a real stage from GameConfig instead of guessing a
+        // folder name such as Zone01, which is not guaranteed to exist.
+        if (SDL_getenv("SONIC2_IOS_TEST_FIRST_REGULAR_STAGE")) {
+            startList_Game = STAGELIST_REGULAR;
+            startStage_Game = 0;
+            startPlayer = 0;
+            PrintLog("[iOS test] selecting first regular stage from GameConfig.");
+        }
+#endif
+        if (InitRenderDevice()) {"""
+if new not in text:
+    if old not in text:
+        raise SystemExit("Could not locate LoadGameConfig() startup block for simulator stage selection.")
+    text = text.replace(old, new, 1)
+    path.write_text(text)
+    print("Added deterministic first-regular-stage selection for iOS simulator tests.")
+else:
+    print("Deterministic iOS simulator stage selection is already present.")
+PY
+
 echo "Building libogg for arm64 iOS."
 rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
