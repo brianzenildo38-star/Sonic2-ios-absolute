@@ -973,15 +973,15 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text()
-old = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
-        PrintLog("iOS startup: GameConfig loaded");
-        PrintLog("iOS startup: initializing render device");
-        if (InitRenderDevice()) {"""
-new = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
-        PrintLog("iOS startup: GameConfig loaded");
+marker = 'if (LoadGameConfig("Data/Game/GameConfig.bin")) {'
+if "SONIC2_IOS_TEST_FIRST_REGULAR_STAGE" not in text:
+    if text.count(marker) != 1:
+        raise SystemExit(
+            f"Expected one LoadGameConfig startup block, found {text.count(marker)}."
+        )
+    insertion = """
 #if RETRO_PLATFORM == RETRO_iOS
-        // UI tests select a real stage from GameConfig instead of guessing a
-        // folder name such as Zone01, which is not guaranteed to exist.
+        // UI tests select the first real regular stage from GameConfig.
         if (SDL_getenv("SONIC2_IOS_TEST_FIRST_REGULAR_STAGE")) {
             startList_Game = STAGELIST_REGULAR;
             startStage_Game = 0;
@@ -989,11 +989,8 @@ new = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
             PrintLog("[iOS test] selecting first regular stage from GameConfig.");
         }
 #endif
-        if (InitRenderDevice()) {"""
-if new not in text:
-    if old not in text:
-        raise SystemExit("Could not locate LoadGameConfig() startup block for simulator stage selection.")
-    text = text.replace(old, new, 1)
+"""
+    text = text.replace(marker, marker + insertion, 1)
     path.write_text(text)
     print("Added deterministic first-regular-stage selection for iOS simulator tests.")
 else:
