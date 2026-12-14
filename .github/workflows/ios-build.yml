@@ -10,6 +10,7 @@ on:
       - "scripts/add-ios-launch-credits.py"
       - "scripts/generate-ios-icon.swift"
       - "scripts/patch-ios-mod-scripts.py"
+      - "tests/ios/**"
       - "IOS_PORTING_STATUS.md"
       - "user-assets/**"
 
