@@ -166,8 +166,8 @@ script_replacement = """#if RETRO_PLATFORM == RETRO_iOS && RETRO_USE_MOD_LOADER
             if (!modList[modIndex].active)
                 continue;
             char scriptPath[0x100];
-            snprintf(scriptPath, sizeof(scriptPath), "%smods/%s/%s",
-                     getDocumentsPath(), modList[modIndex].folder.c_str(), filePathBuf);
+            snprintf(scriptPath, sizeof(scriptPath), "%s%s/%s",
+                     modsPath, modList[modIndex].folder.c_str(), filePathBuf);
             FileIO *scriptFile = fOpen(scriptPath, "rb");
             if (scriptFile) {
                 fClose(scriptFile);
