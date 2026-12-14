@@ -477,6 +477,15 @@ if [[ -d "$USER_ASSETS" ]]; then
     RSDK_MAGIC="$(dd if="$USER_ASSETS/Data.rsdk" bs=1 count=6 2>/dev/null || true)"
     [[ "$RSDK_MAGIC" == "RSDKvB" ]] || fail "user-assets/Data.rsdk does not have the expected RSDKvB signature."
 
+    # The Team Forever Sonic 2 Absolute port documents this exact Sonic 2
+    # 2013 mobile data pack. A matching RSDKvB header alone is not sufficient:
+    # another RSDKvB file can pass the magic check and still fail to load
+    # GameConfig.bin, leaving the app on a black screen.
+    RSDK_MD5="$(python3 -c 'import hashlib,sys; print(hashlib.md5(open(sys.argv[1], "rb").read()).hexdigest())' "$USER_ASSETS/Data.rsdk")"
+    RSDK_CRC32="$(python3 -c 'import zlib,sys; print(f"{zlib.crc32(open(sys.argv[1], "rb").read()) & 0xffffffff:08x}")' "$USER_ASSETS/Data.rsdk")"
+    [[ "$RSDK_MD5" == "6f1244f8d6e3822778f69bce2d1e8558" ]] || fail "Unsupported Data.rsdk asset: MD5=$RSDK_MD5 (expected 6f1244f8d6e3822778f69bce2d1e8558). Refusing to package an unverified game data file."
+    [[ "$RSDK_CRC32" == "ac8a2fc1" ]] || fail "Unsupported Data.rsdk asset: CRC32=$RSDK_CRC32 (expected ac8a2fc1). Refusing to package an unverified game data file."
+
     ditto "$USER_ASSETS/Data.rsdk" "$GAME_DATA/Data.rsdk"
 
     if [[ -d "$USER_ASSETS/mods" ]]; then
