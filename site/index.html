@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonic 2 Absolute • Painel de testes</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111b2c;--line:#263650;--text:#edf4ff;--muted:#9aacc5;--blue:#57a6ff;--green:#40d69a;--yellow:#ffd166;--red:#ff6b78}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17345b 0,transparent 55%),var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;gap:14px}.logo{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#1688ff,#0751a6);display:grid;place-items:center;font-size:28px;font-weight:900;box-shadow:0 8px 30px #006bff55}
+h1{font-size:clamp(24px,5vw,38px);margin:0}.sub{color:var(--muted);margin:4px 0 0}.banner{margin:24px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:#101b2dcc}
+.banner strong{font-size:18px}.banner p{margin:7px 0 0;color:var(--muted);line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;min-height:120px}.label{color:var(--muted);font-size:13px}.value{font-size:20px;font-weight:750;margin-top:10px}.detail{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+section{margin-top:24px}h2{font-size:19px;margin:0 0 12px}.run{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:8px 0}.run a{color:var(--blue);text-decoration:none}.run small{display:block;color:var(--muted);margin-top:4px}.pill{font-size:12px;font-weight:700;border-radius:30px;padding:6px 10px;background:#29364a;white-space:nowrap}.ok{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+footer{margin-top:30px;color:var(--muted);font-size:12px;line-height:1.6}.refresh{background:#18365b;border:1px solid #315b89;color:white;border-radius:10px;padding:9px 13px;font:inherit;cursor:pointer}
+</style></head>
+<body><main>
+<div class="top"><div class="logo">S2</div><div><h1>Sonic 2 Absolute</h1><p class="sub">Painel de builds e validação para iOS</p></div></div>
+<div class="banner"><strong id="headline">Carregando resultados…</strong><p id="summary">O painel separa verificações automáticas de testes reais no iPhone. Uma compilação bem-sucedida não significa que o jogo esteja funcionando.</p></div>
+<div class="grid">
+<div class="card"><div class="label">Última compilação</div><div class="value" id="build">Aguardando dados</div><div class="detail" id="buildDetail">—</div></div>
+<div class="card"><div class="label">Pacote do jogo</div><div class="value" id="package">Não verificado</div><div class="detail">Data.rsdk, mod.ini e estrutura de dados</div></div>
+<div class="card"><div class="label">Tela de título</div><div class="value warn">Não comprovada</div><div class="detail">Exige execução visual no iPhone</div></div>
+<div class="card"><div class="label">Carregamento das fases</div><div class="value warn">Não comprovado</div><div class="detail">Exige abrir fases no jogo em execução</div></div>
+</div>
+<section><h2>Histórico de builds</h2><div id="runs"><div class="run">Buscando execuções do GitHub Actions…</div></div></section>
+<section><h2>Critérios de aprovação</h2>
+<div class="grid">
+<div class="card"><div class="label">1 · Compilação</div><div class="value">Build concluído</div><div class="detail">Workflow finalizado sem erro.</div></div>
+<div class="card"><div class="label">2 · Arquivos</div><div class="value">Pacote validado</div><div class="detail">IPA contém os dados e scripts esperados.</div></div>
+<div class="card"><div class="label">3 · Tela inicial</div><div class="value">Teste no aparelho</div><div class="detail">Abrir o jogo e confirmar a tela de título.</div></div>
+<div class="card"><div class="label">4 · Fases</div><div class="value">Teste no aparelho</div><div class="detail">Entrar em fases e confirmar carregamento.</div></div>
+</div></section>
+<button class="refresh" onclick="load()">Atualizar resultados</button>
+<footer>Dados obtidos do GitHub Actions. Os testes automáticos não simulam o iOS nem substituem a confirmação visual no dispositivo. O painel nunca marca tela de título ou fases como aprovadas sem evidência de teste real.<br>Projeto comunitário não oficial.</footer>
+</main>
+<script>
+const owner="brianzenildo38-star",repo="Sonic2-ios-absolute";
+async function load(){const box=document.getElementById("runs");try{
+const r=await fetch("data.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Ainda não há dados publicados.");const d=await r.json();
+const last=d.runs?.[0];if(last){document.getElementById("build").textContent=last.conclusion==="success"?"Compilação aprovada":last.status==="in_progress"?"Em execução":last.status||"Sem resultado";document.getElementById("buildDetail").textContent="#"+last.run_number+" · "+new Date(last.updated_at).toLocaleString("pt-BR");document.getElementById("headline").textContent=last.conclusion==="success"?"Build concluída; validação do jogo ainda pendente.":"A última execução ainda não foi aprovada.";document.getElementById("package").textContent=last.conclusion==="success"?"Verificação pendente":"Aguardando build"; }
+box.innerHTML="";for(const x of (d.runs||[])){const el=document.createElement("div");el.className="run";const left=document.createElement("div");const a=document.createElement("a");a.href=x.html_url;a.target="_blank";a.rel="noopener";a.textContent="Build #"+x.run_number+" · "+x.name;const sm=document.createElement("small");sm.textContent=new Date(x.created_at).toLocaleString("pt-BR")+" · "+(x.head_sha||"").slice(0,8);left.append(a,sm);const pill=document.createElement("span");pill.className="pill "+(x.conclusion==="success"?"ok":x.conclusion==="failure"?"bad":"warn");pill.textContent=x.conclusion||x.status;el.append(left,pill);box.append(el)}
+if(!d.runs?.length)box.textContent="Nenhuma execução encontrada ainda.";
+}catch(e){box.textContent=e.message;document.getElementById("headline").textContent="Painel criado; aguardando a primeira atualização automática.";}}
+load();
+</script></body></html>
