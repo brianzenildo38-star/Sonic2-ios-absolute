@@ -154,6 +154,45 @@ if reader_loose_new not in reader_text:
 else:
     print("iOS loose-file reads already use gamePath/Documents.")
 
+# Resolve loose Scripts/ files from the active mod directory on iOS.
+# This is needed because the engine's forceUseScripts path is relative to
+# Documents, while the bundled mod scripts live under Documents/mods/<mod>/.
+script_patch = """#if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
+#if RETRO_USE_MOD_LOADER
+    if (addPath) {"""
+script_replacement = """#if RETRO_PLATFORM == RETRO_iOS && RETRO_USE_MOD_LOADER
+    if (forceUseScripts && !forceFolder && std::string(filePathBuf).rfind("Scripts/", 0) == 0) {
+        for (int modIndex = 0; modIndex < modList.size(); ++modIndex) {
+            if (!modList[modIndex].active)
+                continue;
+            char scriptPath[0x100];
+            snprintf(scriptPath, sizeof(scriptPath), "%smods/%s/%s",
+                     getDocumentsPath(), modList[modIndex].folder.c_str(), filePathBuf);
+            FileIO *scriptFile = fOpen(scriptPath, "rb");
+            if (scriptFile) {
+                fClose(scriptFile);
+                StrCopy(filePathBuf, scriptPath);
+                forceFolder = true;
+                addPath = false;
+                PrintLog("Resolved iOS mod script '%s' to '%s'", filePath, filePathBuf);
+                break;
+            }
+        }
+    }
+#endif
+
+#if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
+#if RETRO_USE_MOD_LOADER
+    if (addPath) {"""
+if script_replacement not in modapi_text:
+    if script_patch not in modapi_text:
+        raise SystemExit("Could not locate Reader.cpp loose-file path block for script lookup patch.")
+    modapi_text = modapi_text.replace(script_patch, script_replacement, 1)
+    modapi.write_text(modapi_text)
+    print("Added active-mod Scripts/ lookup for iOS.")
+else:
+    print("Active-mod Scripts/ lookup for iOS is already present.")
+
 # Userdata.cpp owns the save-file calls and needs the iOS bridge declaration
 # in its own translation unit. Keep it unconditional: non-iOS builds do not
 # call the function, while iOS resolves it from ios_main.mm.
