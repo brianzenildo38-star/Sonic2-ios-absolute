@@ -114,33 +114,41 @@ path.write_text(text)
 # The engine's stock CheckRSDKFile() uses a bare relative filename on iOS.
 # Always open the base data pack from the app's writable Documents directory.
 reader = path.parent / "Reader.cpp"
-# Team Forever's RSDKv4 compiler names these built-ins inputDown/inputPress,
-# while Sonic 2 Absolute scripts use keyDown/keyPress. Normalize only these
-# operand prefixes before variable lookup so both naming conventions work.
+# Team Forever's RSDKv4 compiler resolves operands in the variableNames loop.
+# Normalize Sonic 2 Absolute's keyDown/keyPress aliases immediately before
+# that lookup (not at the later Storing Values section).
 script_cpp = path.parent / "Script.cpp"
 script_cpp_text = script_cpp.read_text()
-script_alias_marker = """            // Storing Values
-            if (ConvertStringToInteger(funcName, &value)) {"""
-script_alias_patch = """            // Storing Values
-            if (strncmp(funcName, "keyDown.", 8) == 0) {
-                char normalizedName[0x80];
-                snprintf(normalizedName, sizeof(normalizedName), "inputDown.%s", funcName + 8);
-                StrCopy(funcName, normalizedName);
-            }
-            else if (strncmp(funcName, "keyPress.", 9) == 0) {
-                char normalizedName[0x80];
-                snprintf(normalizedName, sizeof(normalizedName), "inputPress.%s", funcName + 9);
-                StrCopy(funcName, normalizedName);
-            }
-            if (ConvertStringToInteger(funcName, &value)) {"""
-if script_alias_patch not in script_cpp_text:
-    if script_alias_marker not in script_cpp_text:
-        raise SystemExit("Could not locate Script.cpp variable lookup insertion point.")
-    script_cpp_text = script_cpp_text.replace(script_alias_marker, script_alias_patch, 1)
+script_lookup_marker = """                value = -1;
+                for (int i = 0; i < VAR_MAX_CNT; ++i) {
+                    if (StrComp(funcName, variableNames[i]))
+                        value = i;
+                }"""
+script_lookup_patch = """                // Accept Sonic 2 Absolute input aliases before variable lookup.
+                if (strncmp(funcName, "keyDown.", 8) == 0) {
+                    char normalizedName[0x80];
+                    snprintf(normalizedName, sizeof(normalizedName), "inputDown.%s", funcName + 8);
+                    StrCopy(funcName, normalizedName);
+                }
+                else if (strncmp(funcName, "keyPress.", 9) == 0) {
+                    char normalizedName[0x80];
+                    snprintf(normalizedName, sizeof(normalizedName), "inputPress.%s", funcName + 9);
+                    StrCopy(funcName, normalizedName);
+                }
+
+                value = -1;
+                for (int i = 0; i < VAR_MAX_CNT; ++i) {
+                    if (StrComp(funcName, variableNames[i]))
+                        value = i;
+                }"""
+if script_lookup_patch not in script_cpp_text:
+    if script_lookup_marker not in script_cpp_text:
+        raise SystemExit("Could not locate Script.cpp variableNames lookup loop.")
+    script_cpp_text = script_cpp_text.replace(script_lookup_marker, script_lookup_patch, 1)
     script_cpp.write_text(script_cpp_text)
-    print("Added keyDown/keyPress compatibility aliases for Sonic 2 Absolute scripts.")
+    print("Added keyDown/keyPress aliases immediately before variableNames lookup.")
 else:
-    print("keyDown/keyPress compatibility aliases are already present.")
+    print("Correct keyDown/keyPress lookup aliases are already present.")
 
 reader_text = reader.read_text()
 reader_old = """    char filePathBuffer[0x100];
