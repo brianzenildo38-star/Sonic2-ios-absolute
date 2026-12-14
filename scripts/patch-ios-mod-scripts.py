@@ -133,11 +133,97 @@ def patch_tree(script_root: Path) -> dict[str, int]:
     return counts
 
 
+
+def validate_native_calls(script_root: Path, engine_script_cpp: Path) -> int:
+    """Fail the iOS package if an executable script calls a missing opcode."""
+    if not engine_script_cpp.is_file():
+        raise SystemExit(f"Engine script function table not found: {engine_script_cpp}")
+
+    engine_text = engine_script_cpp.read_text(encoding="utf-8", errors="strict")
+    registered = {
+        name.lower()
+        for name in re.findall(r'FunctionInfo\("([^"]+)"\s*,', engine_text)
+    }
+    if not registered:
+        raise SystemExit("Could not read native FunctionInfo names from Script.cpp.")
+
+    # 'foreach' is parsed as a language construct rather than an opcode.
+    # SetClassicFadeOut is mapped to native SetClassicFade by build-ios.sh.
+    compatibility_names = {"foreach", "setclassicfadeout"}
+    compiled_events = {"objectmain", "objectdraw", "objectstartup"}
+    call_names: set[str] = set()
+    errors: list[str] = []
+
+    for path in sorted(script_root.rglob("*.txt")):
+        in_compiled_event = False
+        in_function = False
+        for line_number, line in enumerate(path.read_text(encoding="utf-8", errors="strict").splitlines(), 1):
+            body, _ = split_inline_comment(line)
+            statement = body.strip()
+            if not statement:
+                continue
+
+            event_match = re.match(r"^event\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", statement, re.I)
+            if event_match:
+                in_compiled_event = event_match.group(1).lower() in compiled_events
+                in_function = False
+                continue
+
+            normalized = statement.lower().replace(" ", "")
+            if normalized == "endevent":
+                in_compiled_event = False
+                in_function = False
+                continue
+
+            if not in_compiled_event:
+                if re.match(r"^(?:(?:public|private)\s+)?function\s+[A-Za-z_][A-Za-z0-9_]*\s*$", statement, re.I):
+                    in_function = True
+                    continue
+                if normalized == "endfunction":
+                    in_function = False
+                    continue
+
+            if not (in_compiled_event or in_function):
+                continue
+
+            call = CALL_RE.match(body)
+            if not call:
+                continue
+            name = call.group("name")
+            normalized_name = name.lower()
+            if normalized_name in compatibility_names:
+                call_names.add(normalized_name)
+                continue
+            if normalized_name not in registered:
+                errors.append(f"{path}:{line_number}: unregistered native call {name}")
+            else:
+                call_names.add(normalized_name)
+
+    if errors:
+        raise SystemExit(
+            "Unknown native script calls would cause SCRIPT PARSING FAILED:\n"
+            + "\n".join(errors[:50])
+        )
+
+    print(
+        f"Validated {len(call_names)} native call names across compiled ObjectMain/ObjectDraw/"
+        f"ObjectStartup events and script functions against {len(registered)} engine opcodes."
+    )
+    return len(call_names)
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("scripts", type=Path, help="Path to Sonic 2 Absolute Data/Scripts")
+    parser.add_argument(
+        "engine_script_cpp",
+        type=Path,
+        nargs="?",
+        help="Optional pinned engine Script.cpp used to validate every executable script call",
+    )
     args = parser.parse_args()
     patch_tree(args.scripts)
+    if args.engine_script_cpp is not None:
+        validate_native_calls(args.scripts, args.engine_script_cpp)
 
 
 if __name__ == "__main__":

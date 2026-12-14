@@ -996,7 +996,7 @@ if [[ -d "$USER_ASSETS" ]]; then
     IOS_SCRIPT_DIR="$GAME_DATA/mods/Sonic 2 Absolute/Data/Scripts"
     require_dir "$IOS_SCRIPT_DIR"
     echo "Patching unsupported desktop/editor script APIs in the staged iOS game data."
-    python3 "$ROOT/scripts/patch-ios-mod-scripts.py" "$IOS_SCRIPT_DIR"
+    python3 "$ROOT/scripts/patch-ios-mod-scripts.py" "$IOS_SCRIPT_DIR" "$ENGINE/RSDKv4/Script.cpp"
     ditto "$GAME_DATA" "$APP/GameData"
     echo "Bundled Data.rsdk and Sonic 2 Absolute mod assets into the app."
 else
