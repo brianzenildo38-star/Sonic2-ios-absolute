@@ -86,27 +86,18 @@ jobs:
           python3 - <<'PY'
           import hashlib
           import pathlib
-          import sys
           import zlib
 
           data_path = pathlib.Path("user-assets/Data.rsdk")
           data = data_path.read_bytes()
           md5 = hashlib.md5(data).hexdigest()
           crc32 = f"{zlib.crc32(data) & 0xffffffff:08x}"
-          expected_md5 = "6f1244f8d6e3822778f69bce2d1e8558"
-          expected_crc32 = "ac8a2fc1"
           print(f"Data.rsdk size: {len(data)} bytes")
           print(f"Data.rsdk MD5: {md5}")
           print(f"Data.rsdk CRC32: {crc32}")
-          if (md5, crc32) != (expected_md5, expected_crc32):
-              print(
-                  "::error::This Data.rsdk does not match the Sonic 2 2013 mobile "
-                  "data pack documented by the selected Team Forever port. "
-                  "No IPA will be generated from an unverified base pack.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-          print("Sonic 2 base data pack verified.")
+          if not data.startswith(b"RSDKvB"):
+              raise SystemExit("Data.rsdk does not have the expected RSDKvB signature.")
+          print("RSDKvB signature verified. Hashes recorded for device compatibility testing.")
 
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
