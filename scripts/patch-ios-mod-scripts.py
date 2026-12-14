@@ -15,6 +15,7 @@ from pathlib import Path
 # iOS has no Discord Rich Presence integration. IntToStr in this mod is used
 # only to assemble those presence strings. The remaining APIs are editor,
 # controller-light, or debug-overlay features that are not used by the game loop.
+# SetSfxPitch is implemented natively by the iOS mixer and is deliberately kept.
 NOOP_FUNCTIONS = {
     "AddEditorVariable",
     "AddEnumVariable",
@@ -31,7 +32,6 @@ NOOP_FUNCTIONS = {
     "SetPresenceSmallImage",
     "SetPresenceSmallText",
     "SetPresenceState",
-    "SetSfxPitch",
     "SetVariableAlias",
     "UpdatePresence",
 }

@@ -634,6 +634,196 @@ engine.write_text(text)
 print("Added startup checkpoints for data, GameConfig, rendering, audio, and first stage.")
 PY
 
+echo "Adding native SFX pitch support for Sonic 2 Absolute."
+python3 - "$ENGINE/RSDKv4/Audio.hpp" "$ENGINE/RSDKv4/Audio.cpp" "$ENGINE/RSDKv4/Script.cpp" <<'PY'
+from pathlib import Path
+import sys
+
+audio_h, audio_cpp, script_cpp = map(Path, sys.argv[1:])
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    text = path.read_text()
+    if new in text:
+        print(f"{label} is already present.")
+        return
+    if old not in text:
+        raise SystemExit(f"Could not locate {label} insertion point in {path}.")
+    path.write_text(text.replace(old, new, 1))
+    print(f"Applied {label}.")
+
+replace_once(audio_h,
+"""    byte loopSFX;
+    sbyte pan;
+};""",
+"""    byte loopSFX;
+    sbyte pan;
+    int pitch;
+    double samplePosition;
+};""", "SFX pitch channel state")
+replace_once(audio_h,
+"void SetSfxAttributes(int sfx, int loopCount, sbyte pan);\n",
+"void SetSfxAttributes(int sfx, int loopCount, sbyte pan);\nvoid SetSfxPitch(int sfx, int pitch);\n",
+"SetSfxPitch declaration")
+replace_once(audio_cpp,
+"""    sfxInfo->loopSFX      = loop;
+    sfxInfo->pan          = 0;
+    UnlockAudioDevice();""",
+"""    sfxInfo->loopSFX      = loop;
+    sfxInfo->pan          = 0;
+    sfxInfo->pitch        = 100;
+    sfxInfo->samplePosition = 0.0;
+    UnlockAudioDevice();""", "SFX pitch default initialization")
+replace_once(audio_cpp,
+"""    sfxInfo->sfxID       = sfx;
+    UnlockAudioDevice();
+}
+
+""",
+"""    sfxInfo->sfxID       = sfx;
+    UnlockAudioDevice();
+}
+
+void SetSfxPitch(int sfx, int pitch)
+{
+    // Absolute expresses pitch as a percentage: 100 is normal speed.
+    if (pitch < 25)
+        pitch = 25;
+    if (pitch > 400)
+        pitch = 400;
+
+    LockAudioDevice();
+    for (int i = 0; i < CHANNEL_COUNT; ++i) {
+        if (sfxChannels[i].sfxID == sfx)
+            sfxChannels[i].pitch = pitch;
+    }
+    UnlockAudioDevice();
+}
+
+""", "SetSfxPitch implementation")
+
+old_mix = """            if (sfx->samplePtr) {
+                Sint16 buffer[MIX_BUFFER_SAMPLES];
+
+                size_t samples_done = 0;
+                while (samples_done != samples_to_do) {
+                    size_t sampleLen = (sfx->sampleLength < samples_to_do - samples_done) ? sfx->sampleLength : samples_to_do - samples_done;
+                    memcpy(&buffer[samples_done], sfx->samplePtr, sampleLen * sizeof(Sint16));
+
+                    samples_done += sampleLen;
+                    sfx->samplePtr += sampleLen;
+                    sfx->sampleLength -= sampleLen;
+
+                    if (sfx->sampleLength == 0) {
+                        if (sfx->loopSFX) {
+                            sfx->samplePtr    = sfxList[sfx->sfxID].buffer;
+                            sfx->sampleLength = sfxList[sfx->sfxID].length;
+                        }
+                        else {
+                            MEM_ZEROP(sfx);
+                            sfx->sfxID = -1;
+                            break;
+                        }
+                    }
+                }
+
+#if RETRO_USING_SDL1 || RETRO_USING_SDL2
+                ProcessAudioMixing(mix_buffer, buffer, (int)samples_done, sfxVolume, sfx->pan);
+#endif
+            }
+"""
+new_mix = """            if (sfx->samplePtr) {
+                // SFX buffers have already been converted to the active SDL
+                // channel layout. Resample by whole audio frames so stereo
+                // left/right samples remain paired while pitch changes.
+                Sint16 buffer[MIX_BUFFER_SAMPLES];
+                memset(buffer, 0, sizeof(buffer));
+
+                int channels = audioDeviceFormat.channels > 0 ? audioDeviceFormat.channels : 2;
+                const size_t framesToDo = samples_to_do / (size_t)channels;
+                const double pitchStep = (double)(sfx->pitch > 0 ? sfx->pitch : 100) / 100.0;
+                size_t framesDone = 0;
+
+                while (framesDone < framesToDo) {
+                    size_t availableFrames = sfx->sampleLength / (size_t)channels;
+                    if (availableFrames == 0) {
+                        if (sfx->loopSFX && sfxList[sfx->sfxID].buffer && sfxList[sfx->sfxID].length >= (size_t)channels) {
+                            sfx->samplePtr = sfxList[sfx->sfxID].buffer;
+                            sfx->sampleLength = sfxList[sfx->sfxID].length;
+                            sfx->samplePosition = 0.0;
+                            availableFrames = sfx->sampleLength / (size_t)channels;
+                        }
+                        else {
+                            MEM_ZEROP(sfx);
+                            sfx->sfxID = -1;
+                            break;
+                        }
+                    }
+
+                    while (sfx->samplePosition >= (double)availableFrames) {
+                        if (sfx->loopSFX && availableFrames > 0) {
+                            sfx->samplePosition -= (double)availableFrames;
+                            sfx->samplePtr = sfxList[sfx->sfxID].buffer;
+                            sfx->sampleLength = sfxList[sfx->sfxID].length;
+                            availableFrames = sfx->sampleLength / (size_t)channels;
+                        }
+                        else {
+                            MEM_ZEROP(sfx);
+                            sfx->sfxID = -1;
+                            break;
+                        }
+                    }
+                    if (sfx->sfxID < 0 || !sfx->samplePtr || availableFrames == 0)
+                        break;
+
+                    const size_t index0 = (size_t)sfx->samplePosition;
+                    const size_t index1 = index0 + 1 < availableFrames ? index0 + 1 : index0;
+                    const double fraction = sfx->samplePosition - (double)index0;
+                    for (int channel = 0; channel < channels; ++channel) {
+                        const Sint16 first = sfx->samplePtr[index0 * (size_t)channels + (size_t)channel];
+                        const Sint16 second = sfx->samplePtr[index1 * (size_t)channels + (size_t)channel];
+                        const double value = (double)first + ((double)second - (double)first) * fraction;
+                        buffer[framesDone * (size_t)channels + (size_t)channel] = (Sint16)value;
+                    }
+
+                    sfx->samplePosition += pitchStep;
+                    ++framesDone;
+                }
+
+#if RETRO_USING_SDL1 || RETRO_USING_SDL2
+                // The zero-initialized tail is silence when a non-looping SFX
+                // ends part-way through this callback.
+                ProcessAudioMixing(mix_buffer, buffer, (int)samples_to_do, sfxVolume, sfx->pan);
+#endif
+            }
+"""
+if old_mix not in audio_cpp.read_text() and new_mix not in audio_cpp.read_text():
+    raise SystemExit("Could not locate the existing SFX audio mixer.")
+replace_once(audio_cpp, old_mix, new_mix, "frame-preserving SFX pitch resampler")
+
+replace_once(script_cpp,
+'    FunctionInfo("SetSfxAttributes", 3),',
+'    FunctionInfo("SetSfxAttributes", 3),\n    FunctionInfo("SetSfxPitch", 2),',
+"SetSfxPitch script function registration")
+replace_once(script_cpp,
+"    FUNC_SETSFXATTRIBUTES,\n",
+"    FUNC_SETSFXATTRIBUTES,\n    FUNC_SETSFXPITCH,\n",
+"SetSfxPitch opcode enumeration")
+replace_once(script_cpp,
+"""            case FUNC_SETSFXATTRIBUTES:
+                opcodeSize = 0;
+                SetSfxAttributes(scriptEng.operands[0], scriptEng.operands[1], scriptEng.operands[2]);
+                break;
+""",
+"""            case FUNC_SETSFXATTRIBUTES:
+                opcodeSize = 0;
+                SetSfxAttributes(scriptEng.operands[0], scriptEng.operands[1], scriptEng.operands[2]);
+                break;
+            case FUNC_SETSFXPITCH:
+                opcodeSize = 0;
+                SetSfxPitch(scriptEng.operands[0], scriptEng.operands[1]);
+                break;
+""", "SetSfxPitch interpreter case")
+PY
 echo "Building libogg for arm64 iOS."
 rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
