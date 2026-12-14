@@ -9,6 +9,7 @@ INSTALL="$DEPS/install"
 SDL_SOURCE="$BUILD/SDL2-src"
 SDL_DERIVED="$BUILD/sdl-derived"
 OUTPUT="$BUILD/output"
+IOS_SDK="${IOS_SDK:-iphoneos}"
 
 fail() {
     echo "::error::$*" >&2
@@ -22,6 +23,20 @@ require_file() {
 require_dir() {
     [[ -d "$1" ]] || fail "Missing required source directory: $1"
 }
+
+case "$IOS_SDK" in
+    iphoneos)
+        IOS_PLATFORM_DEST="iOS"
+        IOS_MIN_VERSION_FLAG="-miphoneos-version-min=13.0"
+        ;;
+    iphonesimulator)
+        IOS_PLATFORM_DEST="iOS Simulator"
+        IOS_MIN_VERSION_FLAG="-mios-simulator-version-min=13.0"
+        ;;
+    *)
+        fail "Unsupported IOS_SDK '$IOS_SDK'; use iphoneos or iphonesimulator."
+        ;;
+esac
 
 require_dir "$ENGINE/RSDKv4"
 require_file "$ENGINE/RSDKv4/RetroEngine.hpp"
@@ -43,10 +58,10 @@ require_file "$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
 require_file "$ROOT/scripts/patch-ios-mod-scripts.py"
 
 mkdir -p "$BUILD" "$DEPS" "$INSTALL" "$OUTPUT"
-SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-CC="$(xcrun --sdk iphoneos --find clang)"
-AR="$(xcrun --sdk iphoneos --find ar)"
-RANLIB="$(xcrun --sdk iphoneos --find ranlib)"
+SDK="$(xcrun --sdk "$IOS_SDK" --show-sdk-path)"
+CC="$(xcrun --sdk "$IOS_SDK" --find clang)"
+AR="$(xcrun --sdk "$IOS_SDK" --find ar)"
+RANLIB="$(xcrun --sdk "$IOS_SDK" --find ranlib)"
 export SDKROOT="$SDK"
 
 echo "Patching the engine platform selection so iOS uses SDL2."
@@ -863,7 +878,7 @@ git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
 cmake -S "$DEPS/ogg" -B "$BUILD/ogg-build" -G Xcode \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_SYSTEM_NAME=iOS \
-    -DCMAKE_OSX_SYSROOT=iphoneos \
+    -DCMAKE_OSX_SYSROOT="$IOS_SDK" \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
     -DBUILD_TESTING=OFF \
@@ -887,8 +902,8 @@ THEORA_SOURCE="$DEPS/libtheora-1.1.1"
     cd "$THEORA_SOURCE"
     export CC AR RANLIB
     export CPPFLAGS="-I$INSTALL/include"
-    export CFLAGS="-O2 -arch arm64 -isysroot $SDK -miphoneos-version-min=13.0"
-    export LDFLAGS="-arch arm64 -isysroot $SDK -miphoneos-version-min=13.0 -L$INSTALL/lib"
+    export CFLAGS="-O2 -arch arm64 -isysroot $SDK $IOS_MIN_VERSION_FLAG"
+    export LDFLAGS="-arch arm64 -isysroot $SDK $IOS_MIN_VERSION_FLAG -L$INSTALL/lib"
     export PKG_CONFIG_PATH="$INSTALL/lib/pkgconfig"
     ./configure \
         --host=arm-apple-darwin \
@@ -911,7 +926,7 @@ git clone --depth 1 --branch v1.3.7 https://github.com/xiph/vorbis.git "$DEPS/vo
 cmake -S "$DEPS/vorbis" -B "$BUILD/vorbis-build" -G Xcode \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_SYSTEM_NAME=iOS \
-    -DCMAKE_OSX_SYSROOT=iphoneos \
+    -DCMAKE_OSX_SYSROOT="$IOS_SDK" \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
     -DCMAKE_PREFIX_PATH="$INSTALL" \
@@ -932,8 +947,8 @@ xcodebuild \
     -project "$SDL_SOURCE/Xcode/SDL/SDL.xcodeproj" \
     -scheme "Framework-iOS" \
     -configuration Release \
-    -sdk iphoneos \
-    -destination "generic/platform=iOS" \
+    -sdk "$IOS_SDK" \
+    -destination "generic/platform=$IOS_PLATFORM_DEST" \
     -derivedDataPath "$SDL_DERIVED" \
     CODE_SIGNING_ALLOWED=NO
 
@@ -954,25 +969,6 @@ mkdir -p "$(dirname "$ICON_OUTPUT")"
 env -u SDKROOT swift "$ROOT/scripts/generate-ios-icon.swift" "$ICON_OUTPUT"
 require_file "$ICON_OUTPUT"
 
-echo "Generating the iOS Xcode project."
-command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen is not installed."
-xcodegen generate --spec "$ROOT/ios/project.yml" --project "$ROOT/ios"
-xcodebuild -list -project "$ROOT/ios/Sonic2Absolute.xcodeproj"
-
-echo "Compiling the unsigned iPhone application."
-xcodebuild \
-    -project "$ROOT/ios/Sonic2Absolute.xcodeproj" \
-    -scheme Sonic2Absolute \
-    -configuration Release \
-    -sdk iphoneos \
-    -destination "generic/platform=iOS" \
-    -derivedDataPath "$BUILD/derived" \
-    CODE_SIGNING_ALLOWED=NO \
-    CODE_SIGNING_REQUIRED=NO
-
-APP="$BUILD/derived/Build/Products/Release-iphoneos/Sonic2Absolute.app"
-require_dir "$APP"
-
 # Optional private game payload. Keep these user-owned assets out of public source control.
 # Expected input:
 #   user-assets/Data.rsdk
@@ -981,7 +977,7 @@ require_dir "$APP"
 # Alternatively, place the original ModOnly ZIP in user-assets/.
 USER_ASSETS="$ROOT/user-assets"
 GAME_DATA="$BUILD/GameData"
-rm -rf "$GAME_DATA" "$APP/GameData"
+rm -rf "$GAME_DATA"
 mkdir -p "$GAME_DATA"
 
 if [[ -d "$USER_ASSETS" ]]; then
@@ -1030,10 +1026,33 @@ if [[ -d "$USER_ASSETS" ]]; then
     require_dir "$IOS_SCRIPT_DIR"
     echo "Patching unsupported desktop/editor script APIs in the staged iOS game data."
     python3 "$ROOT/scripts/patch-ios-mod-scripts.py" "$IOS_SCRIPT_DIR" "$ENGINE/RSDKv4/Script.cpp"
-    ditto "$GAME_DATA" "$APP/GameData"
-    echo "Bundled Data.rsdk and Sonic 2 Absolute mod assets into the app."
+    echo "Staged Data.rsdk and Sonic 2 Absolute assets for the Xcode resource bundle."
 else
     echo "::warning::No user-assets directory found. This build contains the RSDK engine only and will not be playable until game files are imported into Documents."
+fi
+
+
+echo "Generating the iOS Xcode project."
+command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen is not installed."
+xcodegen generate --spec "$ROOT/ios/project.yml" --project "$ROOT/ios"
+xcodebuild -list -project "$ROOT/ios/Sonic2Absolute.xcodeproj"
+
+echo "Compiling the unsigned iPhone application."
+xcodebuild \
+    -project "$ROOT/ios/Sonic2Absolute.xcodeproj" \
+    -scheme Sonic2Absolute \
+    -configuration Release \
+    -sdk "$IOS_SDK" \
+    -destination "generic/platform=$IOS_PLATFORM_DEST" \
+    -derivedDataPath "$BUILD/derived" \
+    CODE_SIGNING_ALLOWED=NO \
+    CODE_SIGNING_REQUIRED=NO
+
+APP="$BUILD/derived/Build/Products/Release-$IOS_SDK/Sonic2Absolute.app"
+require_dir "$APP"
+if [[ -f "$GAME_DATA/Data.rsdk" ]]; then
+    require_file "$APP/GameData/Data.rsdk"
+    require_file "$APP/GameData/mods/Sonic 2 Absolute/mod.ini"
 fi
 
 rm -rf "$BUILD/Payload"
