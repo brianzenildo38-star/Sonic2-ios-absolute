@@ -328,6 +328,28 @@ if mobile_display_new not in drawing_text:
     drawing_text = drawing_text.replace(mobile_display_old, mobile_display_new, 1)
     print("Added validated iOS/mobile display-mode detection and safe fallback.")
 
+# Make the diagnostic file path explicit instead of relying on the process
+# working directory. The iOS app exposes its Documents directory to Files.
+debug_path = path.parent / "Debug.hpp"
+debug_text = debug_path.read_text()
+old_path = """#else
+        sprintf(pathBuffer, BASE_PATH "log.txt");
+#endif"""
+new_path = """#elif RETRO_PLATFORM == RETRO_iOS
+        snprintf(pathBuffer, sizeof(pathBuffer), "%s/log.txt", getDocumentsPath());
+#else
+        sprintf(pathBuffer, BASE_PATH "log.txt");
+#endif"""
+count = debug_text.count(old_path)
+if count != 2 and new_path not in debug_text:
+    raise SystemExit(f"Expected two log path blocks in Debug.hpp, found {count}; refusing an uncertain patch.")
+if old_path in debug_text:
+    debug_text = debug_text.replace(old_path, new_path)
+    debug_path.write_text(debug_text)
+    print("Routed both iOS PrintLog overloads directly to Documents/log.txt.")
+else:
+    print("Explicit iOS Documents log path is already present.")
+
 # iOS is a mobile device just like Android. The original condition overwrote
 # the dynamic screen width with the desktop configuration (426 * scale), which
 # then desynchronized rendering and touch coordinate dimensions.
