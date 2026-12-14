@@ -908,6 +908,32 @@ replace_once(script_cpp,
                 break;
 """, "SetSfxPitch interpreter case")
 PY
+echo "Adding simulator-only mobile-touch test option."
+python3 - "$ENGINE/RSDKv4/RetroEngine.cpp" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = "    ReadSaveRAMData();"
+new = """    ReadSaveRAMData();
+#if RETRO_PLATFORM == RETRO_iOS
+    // CI opts in explicitly; normal iPhone preferences are never overwritten.
+    if (SDL_getenv("SONIC2_IOS_TEST_TOUCH")) {
+        saveRAM[295] = 1;
+        PrintLog("[iOS test] mobile virtual controls enabled for simulator test.");
+    }
+#endif"""
+if new not in text:
+    if text.count(old) != 1:
+        raise SystemExit("Could not uniquely locate ReadSaveRAMData() for the simulator-only touch override.")
+    text = text.replace(old, new, 1)
+    path.write_text(text)
+    print("Added opt-in simulator mobile-control test override.")
+else:
+    print("Simulator mobile-control test override is already present.")
+PY
+
 echo "Adding iOS stage-load diagnostics."
 python3 - "$ENGINE/RSDKv4/Scene.cpp" <<'PY'
 from pathlib import Path
