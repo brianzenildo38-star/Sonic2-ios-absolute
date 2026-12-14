@@ -16,11 +16,11 @@ guard let bitmap = NSBitmapImageRep(
     pixelsHigh: pixelSize,
     bitsPerSample: 8,
     samplesPerPixel: 4,
-    hasAlpha: false,
+    hasAlpha: true,
     isPlanar: false,
     colorSpaceName: .deviceRGB,
     bytesPerRow: 0,
-    bitsPerPixel: 0
+    bitsPerPixel: 32
 ), let context = NSGraphicsContext(bitmapImageRep: bitmap) else {
     fputs("Could not create 1024x1024 icon bitmap.\n", stderr)
     exit(1)
