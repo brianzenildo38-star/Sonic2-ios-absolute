@@ -676,9 +676,7 @@ replace_once(audio_cpp,
 replace_once(audio_cpp,
 """    sfxInfo->sfxID       = sfx;
     UnlockAudioDevice();
-}
-
-""",
+}""",
 """    sfxInfo->sfxID       = sfx;
     UnlockAudioDevice();
 }
