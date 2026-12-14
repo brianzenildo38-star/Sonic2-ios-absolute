@@ -49,7 +49,7 @@ if [[ ! -s "$LOG" ]]; then
 fi
 
 echo "----- Sonic 2 Absolute simulator log -----"
-cat "$LOG"
+tail -n 240 "$LOG"
 echo "----- End simulator log -----"
 
 require_log() {
