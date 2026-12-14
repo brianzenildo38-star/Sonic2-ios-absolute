@@ -571,6 +571,12 @@ LAUNCH_STORYBOARD="$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
 require_file "$LAUNCH_STORYBOARD"
 python3 "$ROOT/scripts/add-ios-launch-credits.py" "$LAUNCH_STORYBOARD"
 
+echo "Generating the iOS app icon."
+ICON_OUTPUT="$ROOT/ios/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+mkdir -p "$(dirname "$ICON_OUTPUT")"
+swift "$ROOT/scripts/generate-ios-icon.swift" "$ICON_OUTPUT"
+require_file "$ICON_OUTPUT"
+
 echo "Generating the iOS Xcode project."
 command -v xcodegen >/dev/null 2>&1 || fail "XcodeGen is not installed."
 xcodegen generate --spec "$ROOT/ios/project.yml" --project "$ROOT/ios"
