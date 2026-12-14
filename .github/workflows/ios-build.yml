@@ -3,10 +3,12 @@ name: Build Sonic 2 Absolute for iOS
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - ".github/workflows/ios-build.yml"
       - "ios/**"
       - "scripts/build-ios.sh"
+      - "scripts/test-ios-simulator.sh"
       - "scripts/add-ios-launch-credits.py"
       - "scripts/generate-ios-icon.swift"
       - "scripts/patch-ios-mod-scripts.py"
@@ -103,6 +105,18 @@ jobs:
 
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
+
+      - name: Preserve device IPA before simulator validation
+        run: cp build/ios/output/Sonic2Absolute-unsigned.ipa /tmp/Sonic2Absolute-device.ipa
+
+      - name: Build iOS Simulator app and dependencies
+        run: IOS_SDK=iphonesimulator bash scripts/build-ios.sh
+
+      - name: Verify title scene, first regular stage, and touch input in Simulator
+        run: bash scripts/test-ios-simulator.sh
+
+      - name: Restore device IPA after successful simulator validation
+        run: cp /tmp/Sonic2Absolute-device.ipa build/ios/output/Sonic2Absolute-unsigned.ipa
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
