@@ -10,6 +10,7 @@ on:
       - "scripts/add-ios-launch-credits.py"
       - "scripts/generate-ios-icon.swift"
       - "scripts/patch-ios-mod-scripts.py"
+      - "scripts/patch-ios-interpreter.py"
       - "tests/ios/**"
       - "IOS_PORTING_STATUS.md"
       - "user-assets/**"
@@ -100,6 +101,9 @@ jobs:
           if not data.startswith(b"RSDKvB"):
               raise SystemExit("Data.rsdk does not have the expected RSDKvB signature.")
           print("RSDKvB signature verified. Hashes recorded for device compatibility testing.")
+
+      - name: Apply Android-compatible RSDK script interpreter extension
+        run: python3 scripts/patch-ios-interpreter.py engine
 
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
