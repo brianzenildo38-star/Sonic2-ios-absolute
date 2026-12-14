@@ -68,6 +68,22 @@ jobs:
       - name: Install build tools
         run: brew install cmake xcodegen
 
+      - name: Download the game assets from Release V1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p user-assets
+          gh release download V1 \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --pattern "Data.rsdk" \\
+            --pattern "Sonic2Absolute_1.2.2_ModOnly.zip" \\
+            --dir user-assets \\
+            --clobber
+          test -s user-assets/Data.rsdk
+          test -s user-assets/Sonic2Absolute_1.2.2_ModOnly.zip
+          echo "Release game assets downloaded and verified by file presence."
+
       - name: Build engine dependencies and package IPA
         run: bash scripts/build-ios.sh
 
