@@ -17,7 +17,12 @@ on:
       - "user-assets/**"
 
 permissions:
+  actions: write
   contents: read
+
+concurrency:
+  group: sonic2-ios-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-ios:
@@ -30,6 +35,23 @@ jobs:
           sw_vers
           xcodebuild -version
           xcode-select -p
+
+      - name: Cancel superseded validation runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ".github/workflows/ios-build.yml" \
+            --branch "$GITHUB_REF_NAME" \
+            --status in_progress \
+            --json databaseId,headSha |
+            jq -r --arg sha "$GITHUB_SHA" '.[] | select(.headSha != $sha) | .databaseId' |
+            while read -r run_id; do
+              [[ -z "$run_id" ]] || gh run cancel "$run_id" --repo "$GITHUB_REPOSITORY" || true
+            done
 
       - name: Check out the iOS port project
         uses: actions/checkout@v4
