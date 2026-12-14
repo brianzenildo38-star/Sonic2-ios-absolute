@@ -125,12 +125,12 @@ script_lookup_marker = """                value = -1;
                         value = i;
                 }"""
 script_lookup_patch = """                // Accept Sonic 2 Absolute input aliases before variable lookup.
-                if (strncmp(funcName, "keyDown.", 8) == 0) {
+                if (strncasecmp(funcName, "keyDown.", 8) == 0) {
                     char normalizedName[0x80];
                     snprintf(normalizedName, sizeof(normalizedName), "inputDown.%s", funcName + 8);
                     StrCopy(funcName, normalizedName);
                 }
-                else if (strncmp(funcName, "keyPress.", 9) == 0) {
+                else if (strncasecmp(funcName, "keyPress.", 9) == 0) {
                     char normalizedName[0x80];
                     snprintf(normalizedName, sizeof(normalizedName), "inputPress.%s", funcName + 9);
                     StrCopy(funcName, normalizedName);
