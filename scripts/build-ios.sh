@@ -975,6 +975,7 @@ path = Path(sys.argv[1])
 text = path.read_text()
 old = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
         PrintLog("iOS startup: GameConfig loaded");
+        PrintLog("iOS startup: initializing render device");
         if (InitRenderDevice()) {"""
 new = """    if (LoadGameConfig("Data/Game/GameConfig.bin")) {
         PrintLog("iOS startup: GameConfig loaded");
