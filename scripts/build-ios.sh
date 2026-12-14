@@ -25,6 +25,7 @@ require_dir() {
 
 require_dir "$ENGINE/RSDKv4"
 require_file "$ENGINE/RSDKv4/RetroEngine.hpp"
+require_file "$ENGINE/RSDKv4/Reader.cpp"
 require_file "$ENGINE/RSDKv4/RetroEngine.cpp"
 require_file "$ENGINE/RSDKv4/ModAPI.cpp"
 require_file "$ENGINE/RSDKv4/Networking.cpp"
@@ -110,6 +111,49 @@ else:
 
 path.write_text(text)
 
+# The engine's stock CheckRSDKFile() uses a bare relative filename on iOS.
+# Always open the base data pack from the app's writable Documents directory.
+reader = path.parent / "Reader.cpp"
+reader_text = reader.read_text()
+reader_old = """    char filePathBuffer[0x100];
+#if RETRO_PLATFORM == RETRO_OSX
+    sprintf(filePathBuffer, "%s/%s", gamePath, filePath);
+#else
+    sprintf(filePathBuffer, "%s", filePath);
+#endif"""
+reader_new = """    char filePathBuffer[0x100];
+#if RETRO_PLATFORM == RETRO_iOS
+    const char *documentsPath = getDocumentsPath();
+    if (!documentsPath || !documentsPath[0]) {
+        PrintLog("iOS Documents path is unavailable while opening data pack '%s'.", filePath);
+        return false;
+    }
+    snprintf(filePathBuffer, sizeof(filePathBuffer), "%s/%s", documentsPath, filePath);
+#elif RETRO_PLATFORM == RETRO_OSX
+    snprintf(filePathBuffer, sizeof(filePathBuffer), "%s/%s", gamePath, filePath);
+#else
+    snprintf(filePathBuffer, sizeof(filePathBuffer), "%s", filePath);
+#endif"""
+if reader_new not in reader_text:
+    if reader_old not in reader_text:
+        raise SystemExit("Could not locate CheckRSDKFile() path construction in Reader.cpp.")
+    reader_text = reader_text.replace(reader_old, reader_new, 1)
+    reader.write_text(reader_text)
+    print("Changed iOS Data.rsdk lookup to the absolute Documents path.")
+else:
+    print("Absolute iOS Data.rsdk lookup is already present.")
+
+reader_loose_old = "#if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID"
+reader_loose_new = "#if RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS"
+if reader_loose_new not in reader_text:
+    if reader_loose_old not in reader_text:
+        raise SystemExit("Could not locate LoadFile() platform path condition in Reader.cpp.")
+    reader_text = reader_text.replace(reader_loose_old, reader_loose_new, 1)
+    reader.write_text(reader_text)
+    print("Routed iOS loose-file reads through gamePath/Documents.")
+else:
+    print("iOS loose-file reads already use gamePath/Documents.")
+
 # Userdata.cpp owns the save-file calls and needs the iOS bridge declaration
 # in its own translation unit. Keep it unconditional: non-iOS builds do not
 # call the function, while iOS resolves it from ios_main.mm.
@@ -125,6 +169,29 @@ if userdata_decl not in userdata_text:
     print("Added the Documents path bridge declaration directly to Userdata.cpp.")
 else:
     print("Userdata.cpp already declares the Documents path bridge.")
+
+# The default settings.ini path also needs to be explicit on iOS. BASE_PATH is
+# empty in this port, and a relative write can land outside Documents.
+settings_old = """#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID
+    sprintf(buffer, "%s/settings.ini", gamePath);
+#else
+    sprintf(buffer, BASE_PATH "settings.ini");
+#endif"""
+settings_new = """#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID
+    sprintf(buffer, "%s/settings.ini", gamePath);
+#elif RETRO_PLATFORM == RETRO_iOS
+    snprintf(buffer, sizeof(buffer), "%s/settings.ini", getDocumentsPath());
+#else
+    sprintf(buffer, BASE_PATH "settings.ini");
+#endif"""
+if settings_new not in userdata_text:
+    if settings_old not in userdata_text:
+        raise SystemExit("Could not locate settings.ini path selection in Userdata.cpp.")
+    userdata_text = userdata_text.replace(settings_old, settings_new, 1)
+    userdata.write_text(userdata_text)
+    print("Routed iOS settings.ini reads/writes to Documents.")
+else:
+    print("iOS settings.ini already uses Documents.")
 
 # On iOS, save redirection can target a mod-relative path. Set gamePath and
 # modsPath to the app's absolute Documents directory instead of leaving them
