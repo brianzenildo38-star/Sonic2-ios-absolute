@@ -482,7 +482,7 @@ if [[ -d "$USER_ASSETS" ]]; then
     # another RSDKvB file can pass the magic check and still fail to load
     # GameConfig.bin, leaving the app on a black screen.
     RSDK_MD5="$(python3 -c 'import hashlib,sys; print(hashlib.md5(open(sys.argv[1], "rb").read()).hexdigest())' "$USER_ASSETS/Data.rsdk")"
-    RSDK_CRC32="$(python3 -c 'import zlib,sys; print(f"{zlib.crc32(open(sys.argv[1], "rb").read()) & 0xffffffff:08x}")' "$USER_ASSETS/Data.rsdk")"
+    RSDK_CRC32="$(python3 -c 'import zlib,sys; f=open(sys.argv[1], "rb"); print("%08x" % (zlib.crc32(f.read()) & 0xffffffff))' "$USER_ASSETS/Data.rsdk")"
     [[ "$RSDK_MD5" == "6f1244f8d6e3822778f69bce2d1e8558" ]] || fail "Unsupported Data.rsdk asset: MD5=$RSDK_MD5 (expected 6f1244f8d6e3822778f69bce2d1e8558). Refusing to package an unverified game data file."
     [[ "$RSDK_CRC32" == "ac8a2fc1" ]] || fail "Unsupported Data.rsdk asset: CRC32=$RSDK_CRC32 (expected ac8a2fc1). Refusing to package an unverified game data file."
 
