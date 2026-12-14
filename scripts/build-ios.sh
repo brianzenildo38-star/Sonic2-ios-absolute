@@ -40,6 +40,7 @@ require_file "$ENGINE/dependencies/all/stb-image/stb_image.h"
 require_dir "$ENGINE/dependencies/all/asio/asio/include"
 require_dir "$ENGINE/dependencies/ios/Assets.xcassets"
 require_file "$ENGINE/dependencies/ios/Base.lproj/LaunchScreen.storyboard"
+require_file "$ROOT/scripts/patch-ios-mod-scripts.py"
 
 mkdir -p "$BUILD" "$DEPS" "$INSTALL" "$OUTPUT"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
@@ -802,6 +803,10 @@ if [[ -d "$USER_ASSETS" ]]; then
 
     require_file "$GAME_DATA/mods/modconfig.ini"
     require_file "$GAME_DATA/mods/Sonic 2 Absolute/mod.ini"
+    IOS_SCRIPT_DIR="$GAME_DATA/mods/Sonic 2 Absolute/Data/Scripts"
+    require_dir "$IOS_SCRIPT_DIR"
+    echo "Patching unsupported desktop/editor script APIs in the staged iOS game data."
+    python3 "$ROOT/scripts/patch-ios-mod-scripts.py" "$IOS_SCRIPT_DIR"
     ditto "$GAME_DATA" "$APP/GameData"
     echo "Bundled Data.rsdk and Sonic 2 Absolute mod assets into the app."
 else
