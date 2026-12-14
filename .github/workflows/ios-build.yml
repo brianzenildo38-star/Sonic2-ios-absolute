@@ -3,7 +3,7 @@ name: Build Sonic 2 Absolute for iOS
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ios-runtime-validation]
     paths:
       - ".github/workflows/ios-build.yml"
       - "ios/**"
