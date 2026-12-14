@@ -130,7 +130,7 @@ jobs:
           rm -rf "$SANITIZE_DIR/Payload/Sonic2Absolute.app/GameData"
           rm -f "$IPA"
           (cd "$SANITIZE_DIR" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
-          if /usr/bin/unzip -Z1 "$IPA" | grep -E '(^|/)(Data\\.rsdk|GameData/|mods/)' ; then
+          if /usr/bin/unzip -Z1 "$IPA" | grep -E '(^|/)(Data\.rsdk|GameData/|mods/)' ; then
             echo "::error::The distributable IPA still contains game data."
             exit 1
           fi
