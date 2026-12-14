@@ -246,6 +246,36 @@ if offset_new not in script_cpp_text:
     if offset_old not in script_cpp_text:
         raise SystemExit("Could not locate ConvertFunctionText argument offset.")
     script_cpp_text = script_cpp_text.replace(offset_old, offset_new, 1)
+
+# Record iOS touch hit-tests so simulator checks can prove the scripts receive
+# finger positions inside the virtual d-pad and action-button rectangles.
+touch_rect_old = """                    if (touchDown[f] && touchX[f] > scriptEng.operands[0] && touchX[f] < scriptEng.operands[2] && touchY[f] > scriptEng.operands[1]
+                        && touchY[f] < scriptEng.operands[3]) {
+                        scriptEng.checkResult = f;
+                    }"""
+touch_rect_new = """                    if (touchDown[f] && touchX[f] > scriptEng.operands[0] && touchX[f] < scriptEng.operands[2] && touchY[f] > scriptEng.operands[1]
+                        && touchY[f] < scriptEng.operands[3]) {
+                        scriptEng.checkResult = f;
+#if RETRO_PLATFORM == RETRO_iOS
+                        static Uint32 lastIOSTouchHitLog = 0;
+                        Uint32 now = SDL_GetTicks();
+                        if (now - lastIOSTouchHitLog >= 300) {
+                            PrintLog("[iOS touch] hit rect=(%d,%d,%d,%d) finger=(%d,%d)",
+                                     scriptEng.operands[0], scriptEng.operands[1],
+                                     scriptEng.operands[2], scriptEng.operands[3],
+                                     touchX[f], touchY[f]);
+                            lastIOSTouchHitLog = now;
+                        }
+#endif
+                    }"""
+if touch_rect_new not in script_cpp_text:
+    if touch_rect_old not in script_cpp_text:
+        raise SystemExit("Could not locate FUNC_CHECKTOUCHRECT for iOS touch-hit diagnostics.")
+    script_cpp_text = script_cpp_text.replace(touch_rect_old, touch_rect_new, 1)
+    print("Added iOS CheckTouchRect hit diagnostics.")
+else:
+    print("iOS CheckTouchRect hit diagnostics are already present.")
+
 script_cpp.write_text(script_cpp_text)
 print("Fixed SetClassicFadeOut opcode alias and preserved its full argument offset.")
 
@@ -505,7 +535,13 @@ engine_cpp = path.parent / "RetroEngine.cpp"
 engine_text = engine_cpp.read_text()
 touch_old = """int count = SDL_GetNumTouchFingers(Engine.sdlEvents.tfinger.touchId);
                 touches   = 0;"""
-touch_new = """int count = SDL_GetNumTouchFingers(Engine.sdlEvents.tfinger.touchId);
+touch_new = """#if RETRO_PLATFORM == RETRO_iOS
+                if (Engine.sdlEvents.type == SDL_FINGERDOWN) {
+                    PrintLog("[iOS touch] SDL finger-down x=%.3f y=%.3f",
+                             Engine.sdlEvents.tfinger.x, Engine.sdlEvents.tfinger.y);
+                }
+#endif
+                int count = SDL_GetNumTouchFingers(Engine.sdlEvents.tfinger.touchId);
                 if (count > 8)
                     count = 8;
                 touches   = 0;"""
@@ -872,6 +908,36 @@ replace_once(script_cpp,
                 break;
 """, "SetSfxPitch interpreter case")
 PY
+echo "Adding iOS stage-load diagnostics."
+python3 - "$ENGINE/RSDKv4/Scene.cpp" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = "            LoadStageFiles();"
+new = """            LoadStageFiles();
+#if RETRO_PLATFORM == RETRO_iOS
+            const char *iosStageFolder = stageList[activeStageList][stageListPosition].folder;
+            if (Engine.gameMode == ENGINE_SCRIPTERROR) {
+                PrintLog("[iOS runtime] SCRIPT_ERROR list=%d scene=%d folder=%s",
+                         activeStageList, stageListPosition, iosStageFolder);
+            }
+            else {
+                PrintLog("[iOS runtime] STAGE_READY list=%d scene=%d folder=%s",
+                         activeStageList, stageListPosition, iosStageFolder);
+            }
+#endif"""
+if new not in text:
+    if text.count(old) != 1:
+        raise SystemExit("Could not uniquely locate ProcessStage() LoadStageFiles() call.")
+    text = text.replace(old, new, 1)
+    path.write_text(text)
+    print("Added iOS per-stage ready/error diagnostics.")
+else:
+    print("iOS stage diagnostics are already present.")
+PY
+
 echo "Building libogg for arm64 iOS."
 rm -rf "$DEPS/ogg" "$BUILD/ogg-build"
 git clone --depth 1 --branch v1.3.5 https://github.com/xiph/ogg.git "$DEPS/ogg"
