@@ -150,6 +150,37 @@ if script_lookup_patch not in script_cpp_text:
 else:
     print("Correct keyDown/keyPress lookup aliases are already present.")
 
+# Sonic 2 Absolute uses SetClassicFadeOut in its title script, while this
+# Team Forever engine exposes the same four-operand classic fade as
+# SetClassicFade. Normalize the command before opcode lookup so the engine
+# executes the existing native opcode instead of showing SCRIPT PARSING FAILED.
+classic_fade_patch = """    int opcode     = 0;
+    int opcodeSize = 0;
+    int textPos    = 0;
+    int namePos    = 0;
+    for (namePos = 0; text[namePos] != '(' && text[namePos]; ++namePos) funcName[namePos] = text[namePos];
+    funcName[namePos] = 0;
+"""
+classic_fade_replacement = """    int opcode     = 0;
+    int opcodeSize = 0;
+    int textPos    = 0;
+    int namePos    = 0;
+    for (namePos = 0; text[namePos] != '(' && text[namePos]; ++namePos) funcName[namePos] = text[namePos];
+    funcName[namePos] = 0;
+    // Compatibility alias: Sonic 2 Absolute calls the classic fade-out
+    // command SetClassicFadeOut; this engine implements it as SetClassicFade.
+    if (StrComp(funcName, "SetClassicFadeOut"))
+        StrCopy(funcName, "SetClassicFade");
+"""
+if classic_fade_replacement not in script_cpp_text:
+    if classic_fade_patch not in script_cpp_text:
+        raise SystemExit("Could not locate ConvertFunctionText() function-name extraction.")
+    script_cpp_text = script_cpp_text.replace(classic_fade_patch, classic_fade_replacement, 1)
+    script_cpp.write_text(script_cpp_text)
+    print("Mapped SetClassicFadeOut to the engine's native SetClassicFade opcode.")
+else:
+    print("SetClassicFadeOut compatibility alias is already present.")
+
 reader_text = reader.read_text()
 reader_old = """    char filePathBuffer[0x100];
 #if RETRO_PLATFORM == RETRO_OSX
