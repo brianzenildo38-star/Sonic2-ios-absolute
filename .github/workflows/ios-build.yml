@@ -118,6 +118,24 @@ jobs:
       - name: Restore device IPA after successful simulator validation
         run: cp /tmp/Sonic2Absolute-device.ipa build/ios/output/Sonic2Absolute-unsigned.ipa
 
+      - name: Remove bundled game assets from the distributable IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="build/ios/output/Sonic2Absolute-unsigned.ipa"
+          SANITIZE_DIR="$RUNNER_TEMP/sonic2-ipa-sanitize"
+          rm -rf "$SANITIZE_DIR"
+          mkdir -p "$SANITIZE_DIR"
+          /usr/bin/ditto -x -k "$IPA" "$SANITIZE_DIR"
+          rm -rf "$SANITIZE_DIR/Payload/Sonic2Absolute.app/GameData"
+          rm -f "$IPA"
+          (cd "$SANITIZE_DIR" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
+          if /usr/bin/unzip -Z1 "$IPA" | grep -E '(^|/)(Data\\.rsdk|GameData/|mods/)' ; then
+            echo "::error::The distributable IPA still contains game data."
+            exit 1
+          fi
+          echo "Verified: distributable IPA contains the app only; users import their own game files into Documents."
+
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
