@@ -151,10 +151,45 @@ if script_lookup_patch not in script_cpp_text:
 else:
     print("Correct keyDown/keyPress lookup aliases are already present.")
 
-# Sonic 2 Absolute uses SetClassicFadeOut in its title script, while this
-# Team Forever engine exposes the same four-operand classic fade as
-# SetClassicFade. Normalize the command before opcode lookup so the engine
-# executes the existing native opcode instead of showing SCRIPT PARSING FAILED.
+# Absolute's 471 script files use inconsistent casing for valid native opcodes
+# (for example Abs/abs and PlaySfx/playsfx). RSDK's StrComp is case-sensitive.
+# Apply a case-insensitive comparison only to native opcode lookup on this iOS
+# build. Keep funcName untouched because it is also used to find argument text.
+script_name_helper_marker = """void ConvertFunctionText(char *text)
+{"""
+script_name_helper = """static bool iOSScriptNameEqualIgnoreCase(const char *a, const char *b)
+{
+    if (!a || !b)
+        return a == b;
+
+    while (*a && *b) {
+        unsigned char ca = static_cast<unsigned char>(*a);
+        unsigned char cb = static_cast<unsigned char>(*b);
+        if (ca >= 'A' && ca <= 'Z')
+            ca = static_cast<unsigned char>(ca - 'A' + 'a');
+        if (cb >= 'A' && cb <= 'Z')
+            cb = static_cast<unsigned char>(cb - 'A' + 'a');
+        if (ca != cb)
+            return false;
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+void ConvertFunctionText(char *text)
+{"""
+if script_name_helper not in script_cpp_text:
+    if script_name_helper_marker not in script_cpp_text:
+        raise SystemExit("Could not locate ConvertFunctionText() for the iOS opcode-name helper.")
+    script_cpp_text = script_cpp_text.replace(script_name_helper_marker, script_name_helper, 1)
+    script_cpp.write_text(script_cpp_text)
+    print("Added case-insensitive matching for registered iOS script opcodes.")
+else:
+    print("iOS case-insensitive opcode matching is already present.")
+
+# SetClassicFadeOut is a longer legacy name than the engine's SetClassicFade.
+# Preserve the original token and map it to the native opcode separately.
 classic_fade_patch = """    int opcode     = 0;
     int opcodeSize = 0;
     int textPos    = 0;
@@ -170,7 +205,7 @@ classic_fade_replacement = """    int opcode     = 0;
     funcName[namePos] = 0;
     // Keep the original command text intact: its longer name determines
     // where the first argument begins in the source line.
-    bool classicFadeAlias = StrComp(funcName, "SetClassicFadeOut");
+    bool classicFadeAlias = iOSScriptNameEqualIgnoreCase(funcName, "SetClassicFadeOut");
 """
 if classic_fade_replacement not in script_cpp_text:
     if classic_fade_patch not in script_cpp_text:
@@ -185,7 +220,7 @@ else:
 # ConvertFunctionText must retain the original text offset because the alias
 # is three characters longer than SetClassicFade.
 lookup_old = "if (StrComp(funcName, functions[i].name)) {"
-lookup_new = 'if (StrComp(funcName, functions[i].name) || (classicFadeAlias && StrComp(functions[i].name, "SetClassicFade"))) {'
+lookup_new = 'if (StrComp(funcName, functions[i].name) || iOSScriptNameEqualIgnoreCase(funcName, functions[i].name) || (classicFadeAlias && StrComp(functions[i].name, "SetClassicFade"))) {'
 if lookup_new not in script_cpp_text:
     if lookup_old not in script_cpp_text:
         raise SystemExit("Could not locate ConvertFunctionText opcode lookup.")
