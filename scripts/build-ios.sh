@@ -167,10 +167,9 @@ classic_fade_replacement = """    int opcode     = 0;
     int namePos    = 0;
     for (namePos = 0; text[namePos] != '(' && text[namePos]; ++namePos) funcName[namePos] = text[namePos];
     funcName[namePos] = 0;
-    // Compatibility alias: Sonic 2 Absolute calls the classic fade-out
-    // command SetClassicFadeOut; this engine implements it as SetClassicFade.
-    if (StrComp(funcName, "SetClassicFadeOut"))
-        StrCopy(funcName, "SetClassicFade");
+    // Keep the original command text intact: its longer name determines
+    // where the first argument begins in the source line.
+    bool classicFadeAlias = StrComp(funcName, "SetClassicFadeOut");
 """
 if classic_fade_replacement not in script_cpp_text:
     if classic_fade_patch not in script_cpp_text:
@@ -180,6 +179,24 @@ if classic_fade_replacement not in script_cpp_text:
     print("Mapped SetClassicFadeOut to the engine's native SetClassicFade opcode.")
 else:
     print("SetClassicFadeOut compatibility alias is already present.")
+
+# Match the legacy command to the native opcode without shortening funcName.
+# ConvertFunctionText must retain the original text offset because the alias
+# is three characters longer than SetClassicFade.
+lookup_old = "if (StrComp(funcName, functions[i].name)) {"
+lookup_new = "if (StrComp(funcName, functions[i].name) || (classicFadeAlias && StrComp(functions[i].name, \\"SetClassicFade\\"))) {"
+if lookup_new not in script_cpp_text:
+    if lookup_old not in script_cpp_text:
+        raise SystemExit("Could not locate ConvertFunctionText opcode lookup.")
+    script_cpp_text = script_cpp_text.replace(lookup_old, lookup_new, 1)
+offset_old = "textPos    = StrLength(functions[i].name);"
+offset_new = "textPos    = StrLength(funcName);"
+if offset_new not in script_cpp_text:
+    if offset_old not in script_cpp_text:
+        raise SystemExit("Could not locate ConvertFunctionText argument offset.")
+    script_cpp_text = script_cpp_text.replace(offset_old, offset_new, 1)
+script_cpp.write_text(script_cpp_text)
+print("Fixed SetClassicFadeOut opcode alias and preserved its full argument offset.")
 
 reader_text = reader.read_text()
 reader_old = """    char filePathBuffer[0x100];
