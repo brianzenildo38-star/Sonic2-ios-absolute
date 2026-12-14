@@ -184,7 +184,7 @@ else:
 # ConvertFunctionText must retain the original text offset because the alias
 # is three characters longer than SetClassicFade.
 lookup_old = "if (StrComp(funcName, functions[i].name)) {"
-lookup_new = "if (StrComp(funcName, functions[i].name) || (classicFadeAlias && StrComp(functions[i].name, \"SetClassicFade\"))) {"
+lookup_new = 'if (StrComp(funcName, functions[i].name) || (classicFadeAlias && StrComp(functions[i].name, "SetClassicFade"))) {'
 if lookup_new not in script_cpp_text:
     if lookup_old not in script_cpp_text:
         raise SystemExit("Could not locate ConvertFunctionText opcode lookup.")
